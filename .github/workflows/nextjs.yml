@@ -49,11 +49,13 @@ jobs:
       - name: Upload complete website
         uses: actions/upload-pages-artifact@v3
         with:
-          name: saee-plus-pages
+          # A unique name per workflow attempt prevents duplicate artifacts
+          # when a failed GitHub Actions run is re-run.
+          name: saee-plus-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: public
 
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: saee-plus-pages
+          artifact_name: saee-plus-pages-${{ github.run_id }}-${{ github.run_attempt }}
