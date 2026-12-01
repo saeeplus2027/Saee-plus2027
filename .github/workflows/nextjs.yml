@@ -49,11 +49,11 @@ jobs:
       - name: Upload complete website
         uses: actions/upload-pages-artifact@v3
         with:
-          name: saee-plus-pages-artifact
+          name: saee-plus-pages
           path: public
 
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: saee-plus-pages-artifact
+          artifact_name: saee-plus-pages
