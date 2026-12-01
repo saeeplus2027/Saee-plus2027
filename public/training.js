@@ -1,7 +1,11 @@
 (() => {
   const API=String(window.SAI_API_BASE||'https://saee-plus-api.ligagym.workers.dev').replace(/\/$/,'');
-  const auth=()=>{const h=new Headers();try{const t=localStorage.getItem('saee-auth-token-v1');if(t)h.set('Authorization','Bearer '+t);const a=localStorage.getItem('saee-plus-admin-token-v1');if(a)h.set('Authorization','Bearer '+a);}catch(_){}return h;};
-  async function request(path,opts={}){const headers=auth();if(opts.body)headers.set('Content-Type','application/json');const r=await fetch(API+path,{...opts,headers,credentials:'include',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذر تنفيذ الطلب.');return d;}
+  // Student and administrator sessions are separate. Never let a saved admin
+  // token overwrite the currently logged-in student's token on the public page.
+  const auth=(admin=false)=>{const h=new Headers();try{const key=admin?'saee-plus-admin-token-v1':'saee-auth-token-v1';const token=localStorage.getItem(key);if(token)h.set('Authorization','Bearer '+token);}catch(_){}return h;};
+  // Training API uses explicit bearer tokens only; omit cookies so a stale
+  // shared browser cookie cannot silently switch the account whose balance is read.
+  async function request(path,opts={},admin=false){const headers=auth(admin);if(opts.body)headers.set('Content-Type','application/json');const r=await fetch(API+path,{...opts,headers,credentials:'omit',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذر تنفيذ الطلب.');return d;}
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>Number(n)===0?'مجانية':`${Number(n).toFixed(2).replace(/\.00$/,'')} د.أ`;
   window.renderTrainingPage=async function(){
@@ -33,19 +37,19 @@
       <div id="training-admin-content">جاري تحميل الطلبات...</div>`;
     host.append(panel);
     const contactForm=panel.querySelector('#training-contact-form');
-    request('/api/training/contact').then(d=>{contactForm.elements.phone.value=d.phone||'';}).catch(()=>{});
-    contactForm.addEventListener('submit',async e=>{e.preventDefault();try{const phone=contactForm.elements.phone.value.trim();await request('/api/training/contact',{method:'POST',body:JSON.stringify({phone})});alert('تم حفظ رقم التواصل بنجاح.');}catch(err){alert(err.message);}});
-    panel.querySelector('#training-create-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);try{await request('/api/training/course',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});form.reset();alert('تمت إضافة الدورة بنجاح');loadAdmin();}catch(x){alert(x.message);}});
-    async function loadAdmin(){try{const d=await request('/api/training/admin');const box=panel.querySelector('#training-admin-content');
+    request('/api/training/contact',{},true).then(d=>{contactForm.elements.phone.value=d.phone||'';}).catch(()=>{});
+    contactForm.addEventListener('submit',async e=>{e.preventDefault();try{const phone=contactForm.elements.phone.value.trim();await request('/api/training/contact',{method:'POST',body:JSON.stringify({phone})},true);alert('تم حفظ رقم التواصل بنجاح.');}catch(err){alert(err.message);}});
+    panel.querySelector('#training-create-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);try{await request('/api/training/course',{method:'POST',body:JSON.stringify(Object.fromEntries(f))},true);form.reset();alert('تمت إضافة الدورة بنجاح');loadAdmin();}catch(x){alert(x.message);}});
+    async function loadAdmin(){try{const d=await request('/api/training/admin',{},true);const box=panel.querySelector('#training-admin-content');
       box.innerHTML=`<h3>الدورات والطلبات</h3>${d.courses.map(c=>`<div class="training-admin-course"><b>${esc(c.title)}</b> · ${money(c.price)} · ${esc(c.location)} · ${esc(c.start_date)} إلى ${esc(c.end_date)} · خصم ${Number(c.discount_percent)||50}% مقابل ${Number(c.discount_points)||0} نقطة · كامل الدورة ${Number(c.full_points)||0} نقطة <button class="button danger small" onclick="deleteTraining('${esc(c.id)}')">حذف الدورة</button></div>`).join('')}
       <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>اسم الطالب</th><th>الحساب</th><th>الدورة</th><th>طريقة الاشتراك</th><th>الحالة</th><th>الحضور</th><th>النقاط</th><th>الإجراء</th></tr></thead><tbody>${d.registrations.map(r=>`<tr><td>${esc(r.name||'—')}</td><td>${esc(r.email)}</td><td>${esc(r.title)}</td><td>${r.payment_method==='points'?'اشتراك كامل بالنقاط':r.payment_method==='discount'?'خصم بالنقاط':r.payment_method==='free'?'مجاني':'دفع مالي'}${r.points_spent?` · خُصم ${r.points_spent} نقطة`:''}</td><td>${r.status==='approved'?'مقبول':r.status==='pending'?'بانتظار الموافقة':'مرفوض'}</td><td>${r.attendance==='present'?'حضور':r.attendance==='absent'?'غياب':'—'}</td><td>${r.points_awarded||0}</td><td>${r.status==='pending'?`<button class="button small" onclick="reviewTraining('${esc(r.id)}','approved')">قبول</button> <button class="button danger small" onclick="reviewTraining('${esc(r.id)}','rejected')">رفض</button>`:''} ${r.status==='approved'?`<button class="button small" onclick="markTraining('${esc(r.id)}','present')">حضور</button> <button class="button danger small" onclick="markTraining('${esc(r.id)}','absent')">غياب</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
     }catch(e){panel.querySelector('#training-admin-content').textContent=e.message;}}
     window.loadAdminTraining=loadAdmin;loadAdmin();
   }
   window.renderAdminTraining=renderAdminTraining;
-  window.deleteTraining=async id=>{if(!confirm('هل تريد حذف الدورة وجميع طلباتها؟'))return;try{await request('/api/training/course/'+id,{method:'DELETE'});loadAdminAgain();}catch(e){alert(e.message);}};
-  window.reviewTraining=async(id,status)=>{try{const d=await request('/api/training/review',{method:'POST',body:JSON.stringify({registrationId:id,status})});if(d.message)alert(d.message);loadAdminAgain();}catch(e){alert(e.message);}};
-  window.markTraining=async(id,attendance)=>{try{const d=await request('/api/training/attendance',{method:'POST',body:JSON.stringify({registrationId:id,attendance})});alert(attendance==='present'?`تم تسجيل الحضور ومنح ${d.points} نقاط.`:'تم تسجيل الغياب دون نقاط.');loadAdminAgain();}catch(e){alert(e.message);}};
+  window.deleteTraining=async id=>{if(!confirm('هل تريد حذف الدورة وجميع طلباتها؟'))return;try{await request('/api/training/course/'+id,{method:'DELETE'},true);loadAdminAgain();}catch(e){alert(e.message);}};
+  window.reviewTraining=async(id,status)=>{try{const d=await request('/api/training/review',{method:'POST',body:JSON.stringify({registrationId:id,status})},true);if(d.message)alert(d.message);loadAdminAgain();}catch(e){alert(e.message);}};
+  window.markTraining=async(id,attendance)=>{try{const d=await request('/api/training/attendance',{method:'POST',body:JSON.stringify({registrationId:id,attendance})},true);alert(attendance==='present'?`تم تسجيل الحضور ومنح ${d.points} نقاط.`:'تم تسجيل الغياب دون نقاط.');loadAdminAgain();}catch(e){alert(e.message);}};
   function loadAdminAgain(){window.loadAdminTraining?.();}
   async function refreshPointsBadge(){
     if(!window.SAI_CURRENT_USER)return;
