@@ -47,7 +47,18 @@
     window.loadAdminTraining=loadAdmin;loadAdmin();
   }
   window.renderAdminTraining=renderAdminTraining;
-  window.deleteTraining=async id=>{if(!confirm('هل تريد حذف الدورة وجميع طلباتها؟'))return;try{await request('/api/training/course/'+id,{method:'DELETE'},true);loadAdminAgain();}catch(e){alert(e.message);}};
+  window.deleteTraining=async id=>{
+    if(!confirm('هل تريد حذف الدورة وجميع طلبات التسجيل المرتبطة بها؟ سيتم إعادة أي نقاط صُرفت عليها إلى حساب أصحابها.'))return;
+    try{
+      const d=await request('/api/training/course/'+encodeURIComponent(String(id)),{method:'DELETE'},true);
+      alert(d.message||'تم حذف الدورة بنجاح.');
+      if(window.loadAdminTraining) await window.loadAdminTraining();
+      else loadAdminAgain();
+      if(location.hash==='#training') window.renderTrainingPage?.();
+    }catch(e){
+      alert('تعذر حذف الدورة: '+(e.message||'خطأ غير معروف')+'\nتأكد من نشر تحديث Cloudflare Worker ثم أعد المحاولة.');
+    }
+  };
   window.reviewTraining=async(id,status)=>{try{const d=await request('/api/training/review',{method:'POST',body:JSON.stringify({registrationId:id,status})},true);if(d.message)alert(d.message);loadAdminAgain();}catch(e){alert(e.message);}};
   window.markTraining=async(id,attendance)=>{try{const d=await request('/api/training/attendance',{method:'POST',body:JSON.stringify({registrationId:id,attendance})},true);alert(attendance==='present'?`تم تسجيل الحضور ومنح ${d.points} نقاط.`:'تم تسجيل الغياب دون نقاط.');loadAdminAgain();}catch(e){alert(e.message);}};
   function loadAdminAgain(){window.loadAdminTraining?.();}
