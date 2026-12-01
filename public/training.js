@@ -1,157 +1,79 @@
-/* Saee Plus - Training courses admin interface.
-   The API lives in cloudflare/worker.js. Keep this file browser-side only. */
 (() => {
-  'use strict';
-  const API = String(window.SAI_API_BASE || 'https://saee-plus-api.ligagym.workers.dev').replace(/\/$/, '');
-  const el = id => document.getElementById(id);
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[ch]));
-  const money = value => `${Number(value || 0).toLocaleString('ar-JO')} د.أ`;
-  const date = value => value ? esc(value) : '—';
-  let cache = { courses: [], registrations: [], phone: '' };
-
-  async function request(path, options = {}) {
-    const headers = window.SiteStore?.authHeaders
-      ? SiteStore.authHeaders({ 'Content-Type': 'application/json', ...(options.headers || {}) })
-      : new Headers({ 'Content-Type': 'application/json', ...(options.headers || {}) });
-    const response = await fetch(API + path, {
-      ...options, headers, credentials: 'include', cache: 'no-store'
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || data.message || `تعذر تنفيذ الطلب (${response.status}).`);
-    return data;
+  const API=String(window.SAI_API_BASE||'https://saee-plus-api.ligagym.workers.dev').replace(/\/$/,'');
+  // Student and administrator sessions are separate. Never let a saved admin
+  // token overwrite the currently logged-in student's token on the public page.
+  const auth=(admin=false)=>{const h=new Headers();try{const key=admin?'saee-plus-admin-token-v1':'saee-auth-token-v1';const token=localStorage.getItem(key);if(token)h.set('Authorization','Bearer '+token);}catch(_){}return h;};
+  // Training API uses explicit bearer tokens only; omit cookies so a stale
+  // shared browser cookie cannot silently switch the account whose balance is read.
+  async function request(path,opts={},admin=false){const headers=auth(admin);if(opts.body)headers.set('Content-Type','application/json');const r=await fetch(API+path,{...opts,headers,credentials:'omit',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذر تنفيذ الطلب.');return d;}
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money=n=>Number(n)===0?'مجانية':`${Number(n).toFixed(2).replace(/\.00$/,'')} د.أ`;
+  window.renderTrainingPage=async function(){
+    const host=document.getElementById('main');if(!host)return;
+    host.innerHTML=`<div class="container training-wrap"><div class="page-head"><div class="breadcrumbs"><a href="#home">الرئيسية</a> / الدورات التدريبية</div><div class="page-title-row"><div><span class="kicker">تعلم، شارك، واكسب</span><h1>الدورات التدريبية</h1><p>دورات مجانية ومدفوعة لطلاب سعي بلس.</p></div><div class="training-points">⭐ نقاطك: <b id="training-points">—</b></div></div></div><div class="training-contact-bar"><button class="button training-contact-trigger" type="button" onclick="showTrainingContact()">للاستفسار والاشتراك</button></div><div id="training-courses" class="training-grid"><p>جاري تحميل الدورات...</p></div></div>`;
+    try{const d=await request('/api/training/courses');document.getElementById('training-points').textContent=d.points||0;
+      const box=document.getElementById('training-courses');if(!d.courses.length){box.innerHTML='<div class="training-empty">لا توجد دورات متاحة حاليًا.</div>';return;}
+      box.innerHTML=d.courses.map(c=>{const status=c.my_status;let action='';
+        if(!window.SAI_CURRENT_USER)action=`<button class="button" onclick="alert('يرجى تسجيل الدخول أولاً')">سجّل الدخول للطلب</button>`;
+        else if(status==='approved')action=`<span class="training-state">✓ ${Number(c.price)===0?'تم تأكيد التسجيل':'تم الانضمام'}</span>`;
+        else if(status==='pending')action='<span class="training-state pending">طلبك بانتظار موافقة الإدارة</span>';
+        else if(status==='rejected')action='<span class="training-state">تم رفض الطلب</span>';
+        else if(Number(c.price)===0)action=`<button class="button" onclick="joinTraining('${esc(c.id)}','free')">طلب حضور الدورة</button>`;
+        else action=`<div class="training-payment-options">${Number(c.discount_points)>0?`<button class="button secondary" onclick="joinTraining('${esc(c.id)}','discount')">خصم ${Number(c.discount_percent)||50}% مقابل ${Number(c.discount_points)} نقطة</button>`:''}${Number(c.full_points)>0?`<button class="button" onclick="joinTraining('${esc(c.id)}','points')">اشتراك كامل مقابل ${Number(c.full_points)} نقطة</button>`:''}<button class="button outline" onclick="joinTraining('${esc(c.id)}','cash')">طلب اشتراك بالدفع المالي</button></div>`;
+        const discounted=Number(c.price)*(100-(Number(c.discount_percent)||50))/100;
+        return `<article class="training-card"><div class="training-card-top"><span class="training-tag ${Number(c.price)===0?'free':'paid'}">${Number(c.price)===0?'دورة مجانية':'دورة مدفوعة'}</span><b class="training-price">${money(c.price)}</b></div><h2>${esc(c.title)}</h2><p>${esc(c.description)}</p><div class="training-meta"><span>📍 ${esc(c.location)}</span><span>📅 ${esc(c.start_date)} — ${esc(c.end_date)}</span>${Number(c.price)>0&&Number(c.discount_points)>0?`<span>🏷️ بعد الخصم: ${money(discounted)}</span>`:''}</div><div class="training-card-foot"><small>${c.registrations||0} مسجل</small>${action}</div></article>`;
+      }).join('');
+    }catch(e){document.getElementById('training-courses').innerHTML=`<div class="training-empty">${esc(e.message)}<br><button class="button small" onclick="renderTrainingPage()">إعادة المحاولة</button></div>`;}
+  };
+  window.joinTraining=async(id,paymentMethod='cash')=>{try{const d=await request('/api/training/register',{method:'POST',body:JSON.stringify({courseId:id,paymentMethod})});alert(d.message);renderTrainingPage();}catch(e){alert(e.message);}};
+  window.showTrainingContact=async()=>{let phone='';try{const d=await request('/api/training/contact');phone=String(d.phone||'').trim();}catch(_){}let modal=document.getElementById('training-contact-modal');if(!modal){modal=document.createElement('div');modal.id='training-contact-modal';modal.className='training-contact-modal';modal.innerHTML='<div class="training-contact-dialog" role="dialog" aria-modal="true" aria-labelledby="training-contact-title"><button type="button" class="training-contact-close" aria-label="إغلاق" onclick="document.getElementById(\'training-contact-modal\').remove()">×</button><span class="kicker">سعي بلس</span><h2 id="training-contact-title">للاستفسار والاشتراك</h2><p>للاشتراك والاستفسار عن الدورات المدفوعة، تواصل عبر الرقم التالي:</p><div id="training-contact-number" class="training-contact-number"></div></div>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});}const target=modal.querySelector('#training-contact-number');target.innerHTML=phone?'<a dir="ltr" href="tel:'+esc(phone)+'">'+esc(phone)+'</a>':'<span>سيتم إضافة رقم التواصل قريبًا.</span>';};
+  async function renderAdminTraining(){
+    if(!window.SiteStore?.canEdit)return;
+    const host=document.getElementById('admin-content');if(!host||document.getElementById('training-admin-panel'))return;
+    const panel=document.createElement('section');panel.id='training-admin-panel';panel.className='admin-panel training-admin-panel';
+    panel.innerHTML=`<div class="admin-toolbar"><div><h2>إدارة الدورات التدريبية</h2><p class="admin-help">إضافة الدورات ومراجعة الطلبات وتسجيل الحضور ومنح النقاط.</p><p class="admin-help">إعدادات التواصل: غيّر رقم الهاتف هنا ليظهر للطلاب داخل صفحة الدورات التدريبية.</p></div></div>
+      <form id="training-contact-form" class="training-form training-contact-admin"><label class="wide">رقم الهاتف لزر «للاستفسار والاشتراك»<input name="phone" type="tel" inputmode="tel" maxlength="40" placeholder="أدخل رقم الهاتف الذي سيظهر للطلاب" required></label><button class="button" type="submit">حفظ رقم التواصل</button><small class="wide">سيظهر للطلاب نص ثابت: «للاشتراك والاستفسار عن الدورات المدفوعة، تواصل عبر الرقم التالي:» مع الرقم الذي تحفظه هنا.</small></form>
+      <form id="training-create-form" class="training-form"><label>اسم الدورة<input name="title" required></label><label>السعر (د.أ) — اكتب 0 للمجانية<input name="price" type="number" min="0" step=".01" value="0" required></label><label>المكان<input name="location" required></label><label>تاريخ البدء<input name="startDate" type="date" required></label><label>تاريخ الانتهاء<input name="endDate" type="date" required></label><label>نسبة الخصم (%)<input name="discountPercent" type="number" min="1" max="100" value="50"></label><label>النقاط المطلوبة للحصول على الخصم<input name="discountPoints" type="number" min="0" value="0"><small>اكتب 0 لإلغاء خيار الخصم بالنقاط.</small></label><label>النقاط المطلوبة للاشتراك الكامل<input name="fullPoints" type="number" min="0" value="0"><small>اكتب 0 لإلغاء خيار الاشتراك الكامل بالنقاط.</small></label><label class="wide">وصف الدورة<textarea name="description"></textarea></label><button class="button" type="submit">+ إضافة الدورة</button></form>
+      <div id="training-admin-content">جاري تحميل الطلبات...</div>`;
+    host.append(panel);
+    const contactForm=panel.querySelector('#training-contact-form');
+    request('/api/training/contact',{},true).then(d=>{contactForm.elements.phone.value=d.phone||'';}).catch(()=>{});
+    contactForm.addEventListener('submit',async e=>{e.preventDefault();try{const phone=contactForm.elements.phone.value.trim();await request('/api/training/contact',{method:'POST',body:JSON.stringify({phone})},true);alert('تم حفظ رقم التواصل بنجاح.');}catch(err){alert(err.message);}});
+    panel.querySelector('#training-create-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;const f=new FormData(form);try{await request('/api/training/course',{method:'POST',body:JSON.stringify(Object.fromEntries(f))},true);form.reset();alert('تمت إضافة الدورة بنجاح');loadAdmin();}catch(x){alert(x.message);}});
+    async function loadAdmin(){try{const d=await request('/api/training/admin',{},true);const box=panel.querySelector('#training-admin-content');
+      box.innerHTML=`<h3>الدورات والطلبات</h3>${d.courses.map(c=>`<div class="training-admin-course"><b>${esc(c.title)}</b> · ${money(c.price)} · ${esc(c.location)} · ${esc(c.start_date)} إلى ${esc(c.end_date)} · خصم ${Number(c.discount_percent)||50}% مقابل ${Number(c.discount_points)||0} نقطة · كامل الدورة ${Number(c.full_points)||0} نقطة <button class="button danger small" onclick="deleteTraining('${esc(c.id)}')">حذف الدورة</button></div>`).join('')}
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>اسم الطالب</th><th>الحساب</th><th>الدورة</th><th>طريقة الاشتراك</th><th>الحالة</th><th>الحضور</th><th>النقاط</th><th>الإجراء</th></tr></thead><tbody>${d.registrations.map(r=>`<tr><td>${esc(r.name||'—')}</td><td>${esc(r.email)}</td><td>${esc(r.title)}</td><td>${r.payment_method==='points'?'اشتراك كامل بالنقاط':r.payment_method==='discount'?'خصم بالنقاط':r.payment_method==='free'?'مجاني':'دفع مالي'}${r.points_spent?` · خُصم ${r.points_spent} نقطة`:''}</td><td>${r.status==='approved'?'مقبول':r.status==='pending'?'بانتظار الموافقة':'مرفوض'}</td><td>${r.attendance==='present'?'حضور':r.attendance==='absent'?'غياب':'—'}</td><td>${r.points_awarded||0}</td><td>${r.status==='pending'?`<button class="button small" onclick="reviewTraining('${esc(r.id)}','approved')">قبول</button> <button class="button danger small" onclick="reviewTraining('${esc(r.id)}','rejected')">رفض</button>`:''} ${r.status==='approved'?`<button class="button small" onclick="markTraining('${esc(r.id)}','present')">حضور</button> <button class="button danger small" onclick="markTraining('${esc(r.id)}','absent')">غياب</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+    }catch(e){panel.querySelector('#training-admin-content').textContent=e.message;}}
+    window.loadAdminTraining=loadAdmin;loadAdmin();
   }
-  function notice(message, bad = false) {
-    const box = el('training-admin-message');
-    if (box) {
-      box.textContent = message;
-      box.className = `admin-notice ${bad ? 'is-error' : 'is-success'}`;
-      box.hidden = false;
-    } else if (typeof window.toast === 'function') window.toast(message);
-  }
-  function statusLabel(status) {
-    return status === 'approved' ? 'مقبول' : status === 'rejected' ? 'مرفوض' : 'قيد المراجعة';
-  }
-  function renderCourses() {
-    const target = el('training-admin-courses');
-    if (!target) return;
-    if (!cache.courses.length) {
-      target.innerHTML = '<div class="admin-panel"><p>لا توجد دورات مضافة حتى الآن.</p></div>';
-      return;
+  window.renderAdminTraining=renderAdminTraining;
+  window.deleteTraining=async id=>{
+    if(!confirm('هل تريد حذف الدورة وجميع طلبات التسجيل المرتبطة بها؟ سيتم إعادة أي نقاط صُرفت عليها إلى حساب أصحابها.'))return;
+    try{
+      const d=await request('/api/training/course/'+encodeURIComponent(String(id)),{method:'DELETE'},true);
+      alert(d.message||'تم حذف الدورة بنجاح.');
+      if(window.loadAdminTraining) await window.loadAdminTraining();
+      else loadAdminAgain();
+      if(location.hash==='#training') window.renderTrainingPage?.();
+    }catch(e){
+      alert('تعذر حذف الدورة: '+(e.message||'خطأ غير معروف')+'\nتأكد من نشر تحديث Cloudflare Worker ثم أعد المحاولة.');
     }
-    target.innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr>
-      <th>اسم الدورة</th><th>السعر</th><th>المكان</th><th>من</th><th>إلى</th><th>طلبات التسجيل</th><th>إجراء</th>
-      </tr></thead><tbody>${cache.courses.map(c => `<tr>
-      <td><strong>${esc(c.title)}</strong><br><small>${esc(c.description || '')}</small></td>
-      <td>${money(c.price)}</td><td>${esc(c.location)}</td><td>${date(c.start_date)}</td><td>${date(c.end_date)}</td>
-      <td>${Number(c.registrations || 0)}</td>
-      <td><button class="button light" type="button" data-delete-course="${esc(c.id)}">حذف</button></td>
-      </tr>`).join('')}</tbody></table></div>`;
-    target.querySelectorAll('[data-delete-course]').forEach(button => button.addEventListener('click', async () => {
-      if (!confirm('هل أنت متأكد من حذف الدورة؟ سيتم حذف طلبات التسجيل المرتبطة بها وإرجاع النقاط المصروفة إن وجدت.')) return;
-      button.disabled = true;
-      try { await request('/api/training/course/' + encodeURIComponent(button.dataset.deleteCourse), { method: 'DELETE' }); notice('تم حذف الدورة.'); await load(); }
-      catch (e) { notice(e.message, true); button.disabled = false; }
-    }));
+  };
+  window.reviewTraining=async(id,status)=>{try{const d=await request('/api/training/review',{method:'POST',body:JSON.stringify({registrationId:id,status})},true);if(d.message)alert(d.message);loadAdminAgain();}catch(e){alert(e.message);}};
+  window.markTraining=async(id,attendance)=>{try{const d=await request('/api/training/attendance',{method:'POST',body:JSON.stringify({registrationId:id,attendance})},true);alert(attendance==='present'?`تم تسجيل الحضور ومنح ${d.points} نقاط.`:'تم تسجيل الغياب دون نقاط.');loadAdminAgain();}catch(e){alert(e.message);}};
+  function loadAdminAgain(){window.loadAdminTraining?.();}
+  async function refreshPointsBadge(){
+    if(!window.SAI_CURRENT_USER)return;
+    try{const d=await request('/api/training/courses');let badge=document.getElementById('saee-training-points-badge');
+      if(!badge){badge=document.createElement('span');badge.id='saee-training-points-badge';badge.className='training-points-badge';const nav=document.querySelector('header nav');if(nav)nav.append(badge);}
+      badge.textContent=`⭐ نقاطك: ${d.points||0}`;
+    }catch(_){}
   }
-  function renderRegistrations() {
-    const target = el('training-admin-registrations');
-    if (!target) return;
-    if (!cache.registrations.length) {
-      target.innerHTML = '<div class="admin-panel"><p>لا توجد طلبات اشتراك حتى الآن.</p></div>';
-      return;
-    }
-    target.innerHTML = `<div class="admin-table-wrap"><table class="admin-table"><thead><tr>
-      <th>الطالب</th><th>الدورة</th><th>البريد الإلكتروني</th><th>طريقة الدفع</th><th>الحالة</th><th>الحضور</th><th>إجراءات</th>
-      </tr></thead><tbody>${cache.registrations.map(r => `<tr>
-      <td>${esc(r.name || '—')}</td><td>${esc(r.title || '—')}</td><td>${esc(r.email || '—')}</td>
-      <td>${({cash:'نقداً',free:'مجاني',discount:'خصم بالنقاط',points:'كامل بالنقاط'})[r.payment_method] || esc(r.payment_method)}</td>
-      <td>${statusLabel(r.status)}</td><td>${r.attendance === 'present' ? 'حاضر' : r.attendance === 'absent' ? 'غائب' : 'غير محدد'}</td>
-      <td class="admin-actions">
-        ${r.status === 'pending' ? `<button class="button" data-review="${esc(r.id)}" data-status="approved">قبول</button><button class="button light" data-review="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}
-        ${r.status === 'approved' ? `<button class="button light" data-attendance="${esc(r.id)}" data-value="present">حاضر (+10)</button><button class="button light" data-attendance="${esc(r.id)}" data-value="absent">غائب</button>` : ''}
-      </td></tr>`).join('')}</tbody></table></div>`;
-    target.querySelectorAll('[data-review]').forEach(button => button.addEventListener('click', async () => {
-      button.disabled = true;
-      try { await request('/api/training/review', { method: 'POST', body: JSON.stringify({ registrationId: button.dataset.review, status: button.dataset.status }) }); notice('تم تحديث حالة طلب الاشتراك.'); await load(); }
-      catch (e) { notice(e.message, true); button.disabled = false; }
-    }));
-    target.querySelectorAll('[data-attendance]').forEach(button => button.addEventListener('click', async () => {
-      button.disabled = true;
-      try { await request('/api/training/attendance', { method: 'POST', body: JSON.stringify({ registrationId: button.dataset.attendance, attendance: button.dataset.value }) }); notice('تم تحديث الحضور والنقاط.'); await load(); }
-      catch (e) { notice(e.message, true); button.disabled = false; }
-    }));
-  }
-  async function load() {
-    const content = el('admin-content');
-    if (!content) return;
-    try {
-      const [adminData, contactData] = await Promise.all([
-        request('/api/training/admin'),
-        request('/api/training/contact')
-      ]);
-      cache.courses = Array.isArray(adminData.courses) ? adminData.courses : [];
-      cache.registrations = Array.isArray(adminData.registrations) ? adminData.registrations : [];
-      cache.phone = contactData.phone || '';
-      renderCourses();
-      renderRegistrations();
-      const phone = el('training-contact-phone');
-      if (phone) phone.value = cache.phone;
-      const summary = el('training-admin-summary');
-      if (summary) summary.innerHTML = `<div class="admin-stat"><strong>${cache.courses.length}</strong><span>دورة تدريبية</span></div><div class="admin-stat"><strong>${cache.registrations.length}</strong><span>طلب اشتراك</span></div><div class="admin-stat"><strong>${cache.registrations.filter(r => r.status === 'pending').length}</strong><span>طلب بانتظار المراجعة</span></div>`;
-    } catch (e) {
-      notice(e.message || 'تعذر تحميل الدورات التدريبية. تحقق من اتصال الخادم وصلاحية الإدارة.', true);
-    }
-  }
-  function mount() {
-    const content = el('admin-content');
-    if (!content) return;
-    content.innerHTML = `
-      <div id="training-admin-message" class="admin-notice" hidden></div>
-      <div id="training-admin-summary" class="admin-stats"></div>
-      <section class="admin-panel">
-        <h2>إضافة دورة تدريبية</h2>
-        <form id="training-course-form" class="admin-form">
-          <label>اسم الدورة<input name="title" maxlength="160" required></label>
-          <label>وصف الدورة<textarea name="description" rows="3" maxlength="5000"></textarea></label>
-          <label>السعر بالدينار الأردني<input name="price" type="number" min="0" step="0.01" required></label>
-          <label>المكان<input name="location" maxlength="200" required></label>
-          <label>تاريخ البداية<input name="startDate" type="date" required></label>
-          <label>تاريخ النهاية<input name="endDate" type="date" required></label>
-          <label>نسبة الخصم بالنقاط (%)<input name="discountPercent" type="number" min="1" max="100" value="50"></label>
-          <label>النقاط المطلوبة للخصم<input name="discountPoints" type="number" min="0" value="0"></label>
-          <label>النقاط المطلوبة للدفع الكامل<input name="fullPoints" type="number" min="0" value="0"></label>
-          <div class="admin-actions"><button class="button" type="submit">إضافة الدورة</button></div>
-        </form>
-      </section>
-      <section class="admin-panel"><h2>رقم التواصل للاستفسار والاشتراك</h2>
-        <form id="training-contact-form" class="admin-form">
-          <label>رقم الهاتف<input id="training-contact-phone" name="phone" type="tel" maxlength="40" placeholder="07xxxxxxxx"></label>
-          <div class="admin-actions"><button class="button" type="submit">حفظ رقم التواصل</button></div>
-        </form>
-      </section>
-      <section class="admin-panel"><h2>الدورات المضافة</h2><div id="training-admin-courses"><p>جاري التحميل…</p></div></section>
-      <section class="admin-panel"><h2>طلبات الاشتراك والحضور</h2><div id="training-admin-registrations"><p>جاري التحميل…</p></div></section>`;
-    el('training-course-form').addEventListener('submit', async event => {
-      event.preventDefault();
-      const form = event.currentTarget, button = form.querySelector('[type="submit"]');
-      const data = Object.fromEntries(new FormData(form).entries());
-      ['price','discountPercent','discountPoints','fullPoints'].forEach(k => data[k] = Number(data[k] || 0));
-      button.disabled = true;
-      try { const result = await request('/api/training/course', { method: 'POST', body: JSON.stringify(data) }); notice(result.message || 'تمت إضافة الدورة بنجاح.'); form.reset(); form.elements.discountPercent.value = 50; form.elements.discountPoints.value = 0; form.elements.fullPoints.value = 0; await load(); }
-      catch (e) { notice(e.message, true); }
-      finally { button.disabled = false; }
-    });
-    el('training-contact-form').addEventListener('submit', async event => {
-      event.preventDefault();
-      const button = event.currentTarget.querySelector('[type="submit"]');
-      const phone = el('training-contact-phone').value.trim();
-      try { const result = await request('/api/training/contact', { method: 'POST', body: JSON.stringify({ phone }) }); notice(result.message || 'تم حفظ رقم التواصل.'); }
-      catch (e) { notice(e.message, true); }
-      finally { if (button) button.disabled = false; }
-    });
-    load();
-  }
-  window.renderAdminTraining = mount;
+  document.addEventListener('click',e=>{const link=e.target.closest('a[href="#training"]');if(link){e.preventDefault();if(location.hash!=='#training')location.hash='training';else window.renderTrainingPage?.();}});
+  refreshPointsBadge();window.addEventListener('sai-account-changed',refreshPointsBadge);
+  const mo=new MutationObserver(()=>{if(location.hash==='#admin'&&document.querySelector('.admin-nav button.selected')?.textContent.includes('الدورات التدريبية'))renderAdminTraining();});
+  mo.observe(document.getElementById('main')||document.body,{childList:true,subtree:true});
+  window.addEventListener('hashchange',()=>{if(location.hash==='#admin'&&document.querySelector('.admin-nav button.selected')?.textContent.includes('الدورات التدريبية'))setTimeout(renderAdminTraining,100);});
+  const css=`.training-points-badge{display:inline-flex;align-items:center;background:#e7f2ed;color:#075550;border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap}.training-wrap{padding-bottom:60px}.training-points{background:#e7f2ed;color:#075550;border-radius:14px;padding:13px 18px;font-weight:700}.training-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;margin:24px 0}.training-card{background:#fff;border:1px solid #e6ece8;border-radius:20px;padding:22px;box-shadow:0 8px 25px #1231}.training-card h2{font-size:21px;margin:16px 0 8px}.training-card p{color:#68756e;min-height:24px}.training-card-top,.training-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}.training-tag{border-radius:30px;padding:6px 12px;font-size:12px}.training-tag.free{background:#e4f5e9;color:#187342}.training-tag.paid{background:#fff0d9;color:#98600c}.training-price{color:#075550}.training-meta{display:grid;gap:9px;color:#65736c;font-size:13px;margin:18px 0}.training-state{color:#16804a;font-weight:700;font-size:13px}.training-state.pending{color:#9a6b16}.training-payment-options{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.training-payment-options .button{font-size:12px;padding:9px 12px}.training-payment-options .secondary{background:#eaf2ff;color:#24528b}.training-payment-options .outline{background:transparent;border:1px solid #075550;color:#075550}.training-empty{padding:30px;background:#fff;border-radius:16px;text-align:center}.training-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0;padding:18px;background:#f7faf8;border-radius:16px}.training-form label{display:grid;gap:7px;font-weight:600}.training-form input,.training-form textarea{width:100%;padding:11px;border:1px solid #d7e1db;border-radius:9px;background:white}.training-form .wide{grid-column:1/-1}.training-admin-course{padding:12px;border-bottom:1px solid #e4eae6}.training-admin-panel{margin-top:24px}.training-admin-panel h3{margin:24px 0 12px}.training-contact-bar{display:flex;justify-content:flex-start;margin:18px 0}.training-contact-trigger{min-width:220px}.training-contact-modal{position:fixed;inset:0;z-index:99999;background:#092f2dcc;display:grid;place-items:center;padding:20px}.training-contact-dialog{position:relative;width:min(460px,100%);background:#fff;border-radius:22px;padding:34px 26px;text-align:center;box-shadow:0 20px 70px #0003}.training-contact-dialog h2{color:#075550;margin:12px 0}.training-contact-dialog p{color:#66736c;line-height:1.9}.training-contact-close{position:absolute;top:10px;left:14px;border:0;background:transparent;font-size:28px;cursor:pointer;color:#49645a}.training-contact-number{margin-top:18px;font-size:22px;font-weight:800;color:#075550;direction:ltr}.training-contact-number a{color:inherit;text-decoration:none}.training-contact-admin{margin-bottom:24px}.training-contact-admin small{color:#68756e}@media(max-width:650px){.training-form{grid-template-columns:1fr}.training-form .wide{grid-column:auto}.training-card-foot{align-items:flex-start;flex-direction:column}}`;
+  const st=document.createElement('style');st.textContent=css;document.head.append(st);
 })();
