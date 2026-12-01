@@ -45,6 +45,47 @@
 #site-rating-form{gap:18px}#site-rating-form label{display:grid;gap:8px}
 @media(max-width:760px){body>header>nav{gap:8px}body>header>nav>a,body>header>nav button{font-size:12px}}
 </style>
+
+  <style id="saee-remove-floating-dev-mark-and-show-mobile-buttons">
+    /* إخفاء شارة Next.js العائمة التي قد تغطي عناصر الموقع أثناء المعاينة. */
+    nextjs-portal { display: none !important; }
+
+    /* إظهار أزرار القائمة مباشرة على الهاتف بدل إخفائها خلف زر القائمة. */
+    @media (max-width: 700px) {
+      body:not(.admin) > header > nav {
+        display: flex !important;
+        position: static !important;
+        order: 3 !important;
+        flex: 1 0 100% !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 10px !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        background: #faf8f2 !important;
+        border: 1px solid #dce8e2 !important;
+        border-radius: 14px !important;
+      }
+      body:not(.admin) > header > nav > a,
+      body:not(.admin) > header > nav .saee-inquiries-nav > #saee-inquiries-toggle {
+        display: flex !important;
+        width: 100% !important;
+        min-height: 44px !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        padding: 10px 12px !important;
+        box-sizing: border-box !important;
+        white-space: normal !important;
+        text-align: right !important;
+      }
+      body:not(.admin) > header > .header-actions #menu {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 
   </script>
@@ -1022,6 +1063,7 @@
     <a href="#discounts">خصومات سعي</a>
     <a href="#projects">فرص المشاريع</a>
     <a href="#opportunities">فرص سعي</a>
+    <a href="#training">الدورات التدريبية</a>
     <a href="#site-rating">تقييم الموقع</a>
 
     <div class="saee-inquiries-nav">
@@ -1249,7 +1291,7 @@
 <script src="remote-config.js?v=20261121-morning-restore-project-statistics-v4"></script>
 <script src="content-data.js?v=20261029-loading-fix-v2"></script>
 <script src="store.js?v=20261121-morning-restore-project-statistics-v4"></script>
-<script src="app.js?v=20261201-remove-hero-side-cards-v2"></script>
+<script src="app.js?v=20261201-training-courses-v1"></script>
 <script src="admin.js?v=20261121-sections-fields-v5"></script>
 
 <script>
@@ -2230,6 +2272,6 @@
     new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) scan(node); }))).observe(document.documentElement, {childList:true,subtree:true});
   })();
   </script>
-  <script src="discounts.js?v=20261121-login-gate-24h-v1"></script>
+  <script src="discounts.js?v=20261121-login-gate-24h-v1"></script>\n  <script src="training.js?v=20261201-v2-points-payment"></script>
 </body>
 </html>
