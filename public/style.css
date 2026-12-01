@@ -86,3 +86,7 @@ header nav .statistics-nav-button:focus-visible {
 iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important}
 
 /* About-page video upload and player styles */
+
+/* إخفاء البطاقتين الجانبيتين في واجهة الصفحة الرئيسية */
+.hero-visual .floating.float-one,
+.hero-visual .floating.float-two { display: none !important; }
