@@ -576,8 +576,9 @@ async function showStatistics() {
       headers: { Accept: 'application/json' }
     });
     const data = await response.json();
+    if (response.status === 404) throw new Error('الخادم المنشور لا يحتوي على مسار الإحصائيات. انشر cloudflare/worker.js على Worker باسم saee-plus-api.');
     if (!response.ok || !Number.isFinite(Number(data.usersTotal)) || !Number.isFinite(Number(data.accountsWithProjects))) {
-      throw new Error('تعذر تحميل الإحصائيات');
+      throw new Error(data.error || 'تعذر تحميل الإحصائيات');
     }
     const usersTotal = Math.max(0, Number(data.usersTotal));
     const accountsWithProjects = Math.min(usersTotal, Math.max(0, Number(data.accountsWithProjects)));
@@ -589,7 +590,7 @@ async function showStatistics() {
     usersTotalCount.textContent = '—';
     projectAccountsCount.textContent = '—';
     projectAccountsNote.textContent = '—';
-    note.textContent = 'تعذر تحميل الأعداد حالياً. حاول مرة أخرى.';
+    note.textContent = error.message || 'تعذر تحميل الأعداد حالياً. حاول مرة أخرى.';
   }
 }
 
