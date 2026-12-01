@@ -51,11 +51,11 @@ jobs:
         with:
           # A unique name per workflow attempt prevents duplicate artifacts
           # when a failed GitHub Actions run is re-run.
-          name: saee-plus-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          name: saee-pages-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
           path: public
 
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: saee-plus-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact_name: saee-pages-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
