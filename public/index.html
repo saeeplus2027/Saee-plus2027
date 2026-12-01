@@ -1110,6 +1110,15 @@
 
 <main id="main"></main>
 
+<!-- شريط تنقل سفلي لتجربة تطبيق الهاتف؛ جميع الروابط الأصلية تبقى كما هي -->
+<div class="app-bottom-nav" role="navigation" aria-label="التنقل السريع">
+  <a href="#home" class="app-tab" aria-label="الرئيسية"><span class="app-tab-icon">⌂</span><small>الرئيسية</small></a>
+  <a href="#services" class="app-tab" aria-label="الخدمات"><span class="app-tab-icon">▦</span><small>الخدمات</small></a>
+  <a href="#discounts" class="app-tab" aria-label="الخصومات"><span class="app-tab-icon">٪</span><small>الخصومات</small></a>
+  <a href="#projects" class="app-tab" aria-label="المشاريع"><span class="app-tab-icon">◇</span><small>المشاريع</small></a>
+  <button type="button" class="app-tab app-more-tab" aria-label="المزيد" onclick="const n=document.querySelector('header > nav'); const opened=n.classList.toggle('open'); document.getElementById('menu')?.setAttribute('aria-expanded',String(opened)); window.scrollTo({top:0,behavior:'smooth'});"><span class="app-tab-icon">☰</span><small>المزيد</small></button>
+</div>
+
 <section id="saee-smart" class="saee-smart-section" aria-labelledby="saee-smart-heading">
   <div class="saee-smart-container">
     <h2 id="saee-smart-heading">سعي الذكي</h2>
