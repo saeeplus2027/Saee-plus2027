@@ -1,5 +1,5 @@
 # Rename this file to wrangler.toml after replacing the placeholders.
-name = "saeeplus-projects"
+name = "saee-plus-api"
 main = "worker.js"
 compatibility_date = "2026-10-28"
 workers_dev = true
