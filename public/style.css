@@ -129,3 +129,9 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   button,.button,a.button{touch-action:manipulation}
 }
 @media(min-width:701px){.app-bottom-nav{display:none!important}}
+
+/* Text-only entries: do not reserve an empty image panel when no image was added. */
+.offer-card.text-only-card{position:relative;overflow:hidden}
+.offer-card.text-only-card .card-body{position:relative;padding-top:22px}
+.offer-card.text-only-card .text-only-heart{position:absolute;top:12px;left:12px}
+.offer-card.text-only-card .card-body h3{padding-left:38px}
