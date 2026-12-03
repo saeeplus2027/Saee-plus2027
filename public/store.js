@@ -218,6 +218,7 @@ window.SiteStore = (() => {
     data.chatbot = normalizeChatbot(data.chatbot);
     data.opportunities = Array.isArray(data.opportunities) ? data.opportunities.filter(x => x && typeof x.title === "string").slice(0, 10) : [];
     data.nahnoUrl = typeof data.nahnoUrl === "string" ? data.nahnoUrl.slice(0, 1000) : "";
+    data.libraryWhatsappUrl = typeof data.libraryWhatsappUrl === "string" ? data.libraryWhatsappUrl.trim().slice(0, 1000) : "";
 
     return clone(data);
   }
