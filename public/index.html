@@ -1111,7 +1111,7 @@
 <!-- قائمة جانبية للهاتف -->
 <button type="button" id="mobile-side-menu-button" aria-label="فتح القائمة" aria-expanded="false" hidden>☰</button>
 <div id="mobile-side-menu-backdrop" hidden></div>
-<aside id="mobile-side-menu" aria-label="القائمة الرئيسية للهاتف" aria-hidden="true">
+<aside id="mobile-side-menu" aria-label="القائمة الرئيسية للهاتف" aria-hidden="true" hidden>
   <div class="mobile-side-menu-heading">
     <strong>القائمة الرئيسية</strong>
     <button type="button" id="mobile-side-menu-close" aria-label="إغلاق القائمة">×</button>
@@ -2311,6 +2311,7 @@
  function setClosedState(){
    drawer.classList.remove('open');
    drawer.setAttribute('aria-hidden','true');
+   drawer.hidden=true;
    backdrop.hidden=true;
    bottomOpener.setAttribute('aria-expanded','false');
    document.body.classList.remove('mobile-drawer-open');
@@ -2339,6 +2340,7 @@
    });
  }
  function openDrawer(){
+   drawer.hidden=false;
    drawer.classList.add('open');
    drawer.setAttribute('aria-hidden','false');
    backdrop.hidden=false;
@@ -2348,6 +2350,7 @@
  function closeDrawer(){
    drawer.classList.remove('open');
    drawer.setAttribute('aria-hidden','true');
+   drawer.hidden=true;
    backdrop.hidden=true;
    bottomOpener.setAttribute('aria-expanded','false');
    document.body.classList.remove('mobile-drawer-open');
