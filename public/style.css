@@ -152,3 +152,70 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   #menu{display:none!important}
 }
 @media(min-width:701px){#mobile-side-menu-button,#mobile-side-menu-backdrop,#mobile-side-menu{display:none!important}}
+
+
+/* Corrected mobile-only side drawer: suppress the legacy horizontal menu. */
+@media (max-width: 700px) {
+  body > header > nav { display: none !important; }
+  body > header #menu { display: none !important; }
+  #mobile-side-menu-button {
+    display: grid !important;
+    position: fixed !important;
+    right: 0 !important;
+    top: 45% !important;
+    z-index: 1302 !important;
+    width: 46px !important;
+    height: 54px !important;
+    border: 0 !important;
+    border-radius: 14px 0 0 14px !important;
+    background: #075550 !important;
+    color: #fff !important;
+    font-size: 24px !important;
+    box-shadow: 0 4px 18px #073f3733 !important;
+  }
+  #mobile-side-menu-backdrop { display: block !important; }
+  #mobile-side-menu-backdrop[hidden] { display: none !important; }
+  #mobile-side-menu {
+    display: flex !important;
+    position: fixed !important;
+    inset: 0 0 0 auto !important;
+    width: min(86vw, 370px) !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    background: #f8faf5 !important;
+    transform: translateX(105%) !important;
+    z-index: 1303 !important;
+  }
+  #mobile-side-menu.open { transform: translateX(0) !important; }
+  #mobile-side-menu-links {
+    display: flex !important;
+    flex: 1 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    width: 100% !important;
+  }
+  #mobile-side-menu-links > a,
+  #mobile-side-menu-links > button,
+  #mobile-side-menu-links .saee-inquiries-nav,
+  #mobile-side-menu-links .saee-inquiries-nav > button {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-height: 48px !important;
+    box-sizing: border-box !important;
+    text-align: right !important;
+  }
+  #mobile-side-menu-links .saee-inquiries-nav { display: block !important; }
+  #mobile-side-menu-links .saee-inquiries-nav > button { display: flex !important; }
+  body.mobile-drawer-open { overflow: hidden !important; }
+}
+@media (min-width: 701px) {
+  #mobile-side-menu-button,
+  #mobile-side-menu-backdrop,
+  #mobile-side-menu { display: none !important; }
+}
