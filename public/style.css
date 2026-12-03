@@ -285,3 +285,31 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   #mobile-side-menu.open { visibility: visible !important; pointer-events: auto !important; transform: translate3d(0,0,0) !important; }
   #mobile-side-menu-backdrop[hidden] { display: none !important; }
 }
+
+
+/* Final behavior: hide the entire section menu until the bottom "المزيد" button is tapped. */
+@media (max-width: 700px) {
+  /* No floating opener and no menu panel on initial page load. */
+  #mobile-side-menu-button { display: none !important; }
+  #mobile-side-menu {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #mobile-side-menu.open {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translate3d(0,0,0) !important;
+  }
+  #mobile-side-menu-backdrop { display: none !important; }
+  body.mobile-drawer-open #mobile-side-menu-backdrop {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1301 !important;
+    background: rgba(12,32,27,.42) !important;
+    backdrop-filter: blur(2px) !important;
+  }
+  #mobile-side-menu-backdrop[hidden] { display: none !important; }
+}
