@@ -47,30 +47,36 @@
 </style>
 
   <style id="saee-remove-floating-dev-mark-and-show-mobile-buttons">
-    /* إخفاء شارة Next.js العائمة التي قد تغطي عناصر الموقع أثناء المعاينة. */
+    /* إخفاء شريط الروابط الطويل بالكامل عند فتح الموقع على الهاتف.
+       الوصول إلى الأقسام يكون من زر «المزيد» السفلي فقط. */
     nextjs-portal { display: none !important; }
-
-    /* إظهار أزرار القائمة مباشرة على الهاتف بدل إخفائها خلف زر القائمة. */
     @media (max-width: 700px) {
-      body:not(.admin) > header > nav {
+      body:not(.admin) > header > nav { display: none !important; }
+      body:not(.admin) > header > nav.open {
         display: flex !important;
-        position: static !important;
-        order: 3 !important;
-        flex: 1 0 100% !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 10px !important;
+        position: fixed !important;
+        top: 68px !important;
+        right: 10px !important;
+        left: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: calc(100dvh - 158px) !important;
+        overflow-y: auto !important;
         flex-direction: column !important;
         align-items: stretch !important;
         justify-content: flex-start !important;
         gap: 4px !important;
-        background: #faf8f2 !important;
+        padding: 14px !important;
+        margin: 0 !important;
+        background: #fffefb !important;
         border: 1px solid #dce8e2 !important;
-        border-radius: 14px !important;
+        border-radius: 18px !important;
+        box-shadow: 0 18px 45px rgba(17,63,61,.17) !important;
+        z-index: 1302 !important;
       }
-      body:not(.admin) > header > nav > a,
-      body:not(.admin) > header > nav .saee-inquiries-nav > #saee-inquiries-toggle {
+      body:not(.admin) > header > nav.open > a,
+      body:not(.admin) > header > nav.open > button,
+      body:not(.admin) > header > nav.open .saee-inquiries-nav > button {
         display: flex !important;
         width: 100% !important;
         min-height: 44px !important;
@@ -81,9 +87,7 @@
         white-space: normal !important;
         text-align: right !important;
       }
-      body:not(.admin) > header > .header-actions #menu {
-        display: none !important;
-      }
+      body:not(.admin) > header > .header-actions #menu { display: none !important; }
     }
   </style>
 </head>
