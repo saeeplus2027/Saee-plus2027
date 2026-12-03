@@ -132,3 +132,23 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
 
 /* Library WhatsApp action beside Add Book */
 .library-header-actions{display:flex!important;direction:rtl!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;visibility:visible!important;opacity:1!important}.library-header-actions>.button{display:inline-flex!important;visibility:visible!important;opacity:1!important}.library-whatsapp-button{border:1px solid var(--line,#dfe5dc);background:var(--green,#075550)!important;color:#fff!important;white-space:nowrap;cursor:pointer;min-height:44px;padding:0 16px}.library-whatsapp-button:hover{filter:brightness(.94)}.library-whatsapp-join{display:flex;justify-content:center;padding:18px}.library-whatsapp-join a{display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#25D366;color:#fff;text-decoration:none;box-shadow:0 5px 16px #25d36633}
+
+
+/* Mobile side navigation drawer */
+#mobile-side-menu-button,#mobile-side-menu-backdrop,#mobile-side-menu{display:none}
+@media(max-width:700px){
+  #mobile-side-menu-button{display:grid;place-items:center;position:fixed;right:0;top:42%;z-index:1200;width:43px;height:54px;border:0;border-radius:14px 0 0 14px;background:#075550;color:#fff;font-size:23px;box-shadow:0 4px 18px #073f3733;cursor:pointer}
+  #mobile-side-menu-backdrop{display:block;position:fixed;inset:0;z-index:1201;background:rgba(12,32,27,.42);backdrop-filter:blur(2px)}
+  #mobile-side-menu{display:flex;position:fixed;z-index:1202;top:0;right:0;bottom:0;width:min(86vw,370px);padding:18px 15px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;flex-direction:column;background:#f8faf5;border-radius:0 0 0 22px;box-shadow:-10px 0 35px #173b3026;transform:translateX(105%);transition:transform .25s ease;overflow-y:auto;overscroll-behavior:contain}
+  #mobile-side-menu.open{transform:translateX(0)}
+  .mobile-side-menu-heading{display:flex;align-items:center;justify-content:space-between;padding:8px 5px 16px;border-bottom:1px solid #e3eae1;color:#075550;font-size:21px}
+  #mobile-side-menu-close{border:0;background:#e8f2eb;color:#075550;border-radius:50%;width:38px;height:38px;font-size:27px;cursor:pointer}
+  #mobile-side-menu-links{display:flex;flex-direction:column;gap:5px;padding:12px 0;direction:rtl}
+  #mobile-side-menu-links>a,#mobile-side-menu-links>button,#mobile-side-menu-links .saee-inquiries-nav>button{display:flex;align-items:center;width:100%;min-height:52px;padding:10px 14px;box-sizing:border-box;border:0;border-radius:13px;background:transparent;color:#59665e;text-decoration:none;text-align:right;font:inherit;font-size:17px;font-weight:650;cursor:pointer}
+  #mobile-side-menu-links>a:active,#mobile-side-menu-links>button:active{background:#eaf4ed;color:#075550}
+  .mobile-side-menu-points{margin-top:auto;padding:17px 14px;border-radius:28px;background:#e7f4eb;color:#075550;font-weight:800;font-size:17px;direction:rtl}
+  body.mobile-drawer-open{overflow:hidden}
+  body>header>nav{display:none!important}
+  #menu{display:none!important}
+}
+@media(min-width:701px){#mobile-side-menu-button,#mobile-side-menu-backdrop,#mobile-side-menu{display:none!important}}
