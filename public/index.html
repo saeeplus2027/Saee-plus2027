@@ -2333,12 +2333,24 @@
      if(copy.classList.contains('saee-inquiries-nav')){
        const inquiryButton=copy.querySelector('button');
        const inquiryMenu=copy.querySelector('.saee-inquiries-menu');
-       if(inquiryMenu)inquiryMenu.remove();
-       if(inquiryButton){inquiryButton.addEventListener('click',()=>{
-         const original=nav.querySelector('#saee-inquiries-toggle');
-         if(original)original.click();
-         closeDrawer();
-       });}
+       const inquiryStart=copy.querySelector('.saee-bot-start');
+       // داخل القائمة الجانبية نُبقي قائمة الاستفسارات ظاهرة؛ سابقاً كان
+       // الضغط يفتح القائمة الأصلية خلف الدرج ثم يغلق الدرج فوراً.
+       if(inquiryButton && inquiryMenu){
+         inquiryButton.setAttribute('aria-expanded','false');
+         inquiryButton.addEventListener('click',()=>{
+           const willOpen=inquiryMenu.hidden;
+           inquiryMenu.hidden=!willOpen;
+           inquiryButton.setAttribute('aria-expanded',String(willOpen));
+         });
+       }
+       if(inquiryStart){
+         inquiryStart.addEventListener('click',()=>{
+           closeDrawer();
+           const originalStart=document.querySelector('#saee-bot-start');
+           if(originalStart) originalStart.click();
+         });
+       }
      }
      links.appendChild(copy);
    });
