@@ -258,3 +258,18 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   body.mobile-drawer-open #mobile-side-menu-button { display: none !important; }
   body.mobile-drawer-open .app-bottom-nav { display: none !important; }
 }
+
+/* Ensure the mobile drawer is completely hidden until the side button is tapped. */
+@media (max-width: 700px) {
+  #mobile-side-menu {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translate3d(105%, 0, 0) !important;
+  }
+  #mobile-side-menu.open {
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translate3d(0, 0, 0) !important;
+  }
+  #mobile-side-menu-backdrop[hidden] { display: none !important; }
+}
