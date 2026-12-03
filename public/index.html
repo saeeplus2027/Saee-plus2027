@@ -1108,6 +1108,18 @@
   </div>
 </header>
 
+<!-- قائمة جانبية للهاتف -->
+<button type="button" id="mobile-side-menu-button" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+<div id="mobile-side-menu-backdrop" hidden></div>
+<aside id="mobile-side-menu" aria-label="القائمة الرئيسية للهاتف" aria-hidden="true">
+  <div class="mobile-side-menu-heading">
+    <strong>القائمة الرئيسية</strong>
+    <button type="button" id="mobile-side-menu-close" aria-label="إغلاق القائمة">×</button>
+  </div>
+  <nav id="mobile-side-menu-links"></nav>
+  <div class="mobile-side-menu-points">⭐ نقاطك: <span id="mobile-side-menu-points-value">0</span></div>
+</aside>
+
 <main id="main"></main>
 
 <!-- شريط تنقل سفلي لتجربة تطبيق الهاتف؛ جميع الروابط الأصلية تبقى كما هي -->
@@ -2283,5 +2295,51 @@
   </script>
   <script src="discounts.js?v=20261201-fix-training-nav-v3"></script>
   <script src="training.js?v=20261201-training-contact-visible-v4"></script>
+
+<script id="mobile-side-menu-script">
+(function(){
+ const nav=document.querySelector('body>header>nav');
+ const drawer=document.getElementById('mobile-side-menu');
+ const links=document.getElementById('mobile-side-menu-links');
+ const backdrop=document.getElementById('mobile-side-menu-backdrop');
+ const opener=document.getElementById('mobile-side-menu-button');
+ const closer=document.getElementById('mobile-side-menu-close');
+ if(!nav||!drawer||!links||!opener||!backdrop)return;
+ // Reuse the site's existing navigation destinations, without changing desktop navigation.
+ [...nav.children].forEach(item=>{
+   const copy=item.cloneNode(true);
+   copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+   if(copy.hasAttribute('id'))copy.removeAttribute('id');
+   if(copy.classList.contains('saee-inquiries-nav')){
+     const inquiryButton=copy.querySelector('button');
+     const inquiryMenu=copy.querySelector('.saee-inquiries-menu');
+     if(inquiryMenu)inquiryMenu.remove();
+     if(inquiryButton){inquiryButton.addEventListener('click',()=>{const original=nav.querySelector('#saee-inquiries-toggle');if(original)original.click();closeDrawer();});}
+   }
+   links.appendChild(copy);
+ });
+ function openDrawer(){
+   drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');
+   backdrop.hidden=false;opener.setAttribute('aria-expanded','true');
+   document.body.classList.add('mobile-drawer-open');
+ }
+ function closeDrawer(){
+   drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');
+   backdrop.hidden=true;opener.setAttribute('aria-expanded','false');
+   document.body.classList.remove('mobile-drawer-open');
+ }
+ opener.addEventListener('click',openDrawer);
+ closer.addEventListener('click',closeDrawer);
+ backdrop.addEventListener('click',closeDrawer);
+ links.addEventListener('click',e=>{
+   const link=e.target.closest('a');
+   if(link)closeDrawer();
+   const stat=e.target.closest('.statistics-nav-button');
+   if(stat)closeDrawer();
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+})();
+</script>
+
 </body>
 </html>
