@@ -94,7 +94,7 @@
   <title>سعي بلس | من جامعتك، إلى مجتمعك</title>
 
   <link rel="icon" type="image/jpeg" href="https://cdn.phototourl.com/member/2026-10-25-a5e80966-a389-47e6-95e0-7d994efae181.jpg">
-  <link rel="stylesheet" href="style.css?v=20261203-mobile-drawer-final-v1">
+  <link rel="stylesheet" href="style.css?v=20261203-mobile-drawer-final-v2">
   <link rel="stylesheet" href="smart.css?v=20261025-3">
   <link rel="stylesheet" href="admin.css?v=20261201-projects-training-nav-v1">
 
@@ -2305,39 +2305,58 @@
  const opener=document.getElementById('mobile-side-menu-button');
  const closer=document.getElementById('mobile-side-menu-close');
  if(!nav||!drawer||!links||!opener||!backdrop)return;
- // Reuse the site's existing navigation destinations, without changing desktop navigation.
- [...nav.children].forEach(item=>{
-   const copy=item.cloneNode(true);
-   copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-   if(copy.hasAttribute('id'))copy.removeAttribute('id');
-   if(copy.classList.contains('saee-inquiries-nav')){
-     const inquiryButton=copy.querySelector('button');
-     const inquiryMenu=copy.querySelector('.saee-inquiries-menu');
-     if(inquiryMenu)inquiryMenu.remove();
-     if(inquiryButton){inquiryButton.addEventListener('click',()=>{const original=nav.querySelector('#saee-inquiries-toggle');if(original)original.click();closeDrawer();});}
-   }
-   links.appendChild(copy);
- });
+
+ // Start closed on every page load; open only after the user taps the side button.
+ drawer.classList.remove('open');
+ drawer.setAttribute('aria-hidden','true');
+ backdrop.hidden=true;
+ opener.setAttribute('aria-expanded','false');
+ document.body.classList.remove('mobile-drawer-open');
+
+ // Reuse the existing navigation destinations without changing desktop navigation.
+ if(!links.children.length){
+   [...nav.children].forEach(item=>{
+     const copy=item.cloneNode(true);
+     copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+     if(copy.hasAttribute('id'))copy.removeAttribute('id');
+     if(copy.classList.contains('saee-inquiries-nav')){
+       const inquiryButton=copy.querySelector('button');
+       const inquiryMenu=copy.querySelector('.saee-inquiries-menu');
+       if(inquiryMenu)inquiryMenu.remove();
+       if(inquiryButton){inquiryButton.addEventListener('click',()=>{
+         const original=nav.querySelector('#saee-inquiries-toggle');
+         if(original)original.click();
+         closeDrawer();
+       });}
+     }
+     links.appendChild(copy);
+   });
+ }
  function openDrawer(){
-   drawer.classList.add('open');drawer.setAttribute('aria-hidden','false');
-   backdrop.hidden=false;opener.setAttribute('aria-expanded','true');
+   drawer.classList.add('open');
+   drawer.setAttribute('aria-hidden','false');
+   backdrop.hidden=false;
+   opener.setAttribute('aria-expanded','true');
    document.body.classList.add('mobile-drawer-open');
  }
  function closeDrawer(){
-   drawer.classList.remove('open');drawer.setAttribute('aria-hidden','true');
-   backdrop.hidden=true;opener.setAttribute('aria-expanded','false');
+   drawer.classList.remove('open');
+   drawer.setAttribute('aria-hidden','true');
+   backdrop.hidden=true;
+   opener.setAttribute('aria-expanded','false');
    document.body.classList.remove('mobile-drawer-open');
  }
- opener.addEventListener('click',openDrawer);
+ opener.addEventListener('click',e=>{e.preventDefault();openDrawer();});
  closer.addEventListener('click',closeDrawer);
  backdrop.addEventListener('click',closeDrawer);
+ // Close after any item is selected, including buttons and links handled by the site.
  links.addEventListener('click',e=>{
-   const link=e.target.closest('a');
-   if(link)closeDrawer();
-   const stat=e.target.closest('.statistics-nav-button');
-   if(stat)closeDrawer();
- });
- document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+   const item=e.target.closest('a,button,[role="button"]');
+   if(item)closeDrawer();
+ },true);
+ window.addEventListener('hashchange',closeDrawer);
+ window.addEventListener('popstate',closeDrawer);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
 })();
 </script>
 
