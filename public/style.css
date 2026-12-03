@@ -219,3 +219,42 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   #mobile-side-menu-backdrop,
   #mobile-side-menu { display: none !important; }
 }
+
+
+/* Final mobile drawer visibility and layering fix */
+@media (max-width: 700px) {
+  #mobile-side-menu-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1301 !important;
+    background: rgba(12, 32, 27, .42) !important;
+    backdrop-filter: blur(2px) !important;
+    -webkit-backdrop-filter: blur(2px) !important;
+  }
+  #mobile-side-menu-backdrop[hidden] { display: none !important; }
+  #mobile-side-menu {
+    position: fixed !important;
+    top: 0 !important; right: 0 !important; bottom: 0 !important; left: auto !important;
+    width: min(86vw, 370px) !important;
+    height: 100vh !important; height: 100dvh !important;
+    z-index: 1303 !important;
+    background-color: #f8faf5 !important;
+    background-image: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: -10px 0 35px rgba(23, 59, 48, .16) !important;
+    transform: translate3d(105%, 0, 0) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform .25s ease, visibility .25s ease !important;
+  }
+  #mobile-side-menu.open {
+    transform: translate3d(0, 0, 0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  body.mobile-drawer-open #mobile-side-menu-button { display: none !important; }
+  body.mobile-drawer-open .app-bottom-nav { display: none !important; }
+}
