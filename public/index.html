@@ -1128,7 +1128,7 @@
   <a href="#services" class="app-tab" aria-label="الخدمات"><span class="app-tab-icon">▦</span><small>الخدمات</small></a>
   <a href="#discounts" class="app-tab" aria-label="الخصومات"><span class="app-tab-icon">٪</span><small>الخصومات</small></a>
   <a href="#projects" class="app-tab" aria-label="المشاريع"><span class="app-tab-icon">◇</span><small>المشاريع</small></a>
-  <button type="button" class="app-tab app-more-tab" aria-label="المزيد" onclick="const n=document.querySelector('header > nav'); const opened=n.classList.toggle('open'); document.getElementById('menu')?.setAttribute('aria-expanded',String(opened)); window.scrollTo({top:0,behavior:'smooth'});"><span class="app-tab-icon">☰</span><small>المزيد</small></button>
+  <button type="button" class="app-tab app-more-tab" aria-label="فتح القائمة الرئيسية" aria-expanded="false"><span class="app-tab-icon">☰</span><small>القائمة</small></button>
 </div>
 
 <section id="saee-smart" class="saee-smart-section" aria-labelledby="saee-smart-heading">
@@ -2302,18 +2302,24 @@
  const drawer=document.getElementById('mobile-side-menu');
  const links=document.getElementById('mobile-side-menu-links');
  const backdrop=document.getElementById('mobile-side-menu-backdrop');
- const opener=document.getElementById('mobile-side-menu-button');
+ const floatingOpener=document.getElementById('mobile-side-menu-button');
+ const bottomOpener=document.querySelector('.app-bottom-nav .app-more-tab');
  const closer=document.getElementById('mobile-side-menu-close');
- if(!nav||!drawer||!links||!opener||!backdrop)return;
+ if(!nav||!drawer||!links||!backdrop||!bottomOpener)return;
 
- // Start closed on every page load; open only after the user taps the side button.
- drawer.classList.remove('open');
- drawer.setAttribute('aria-hidden','true');
- backdrop.hidden=true;
- opener.setAttribute('aria-expanded','false');
- document.body.classList.remove('mobile-drawer-open');
+ // القائمة مغلقة دائماً عند بداية فتح الموقع أو إعادة تحميله.
+ function setClosedState(){
+   drawer.classList.remove('open');
+   drawer.setAttribute('aria-hidden','true');
+   backdrop.hidden=true;
+   bottomOpener.setAttribute('aria-expanded','false');
+   document.body.classList.remove('mobile-drawer-open');
+ }
+ setClosedState();
+ // زر الفتح العائم القديم لم يعد مستخدماً؛ الفتح يتم من زر القائمة أسفل الشاشة.
+ if(floatingOpener) floatingOpener.hidden=true;
 
- // Reuse the existing navigation destinations without changing desktop navigation.
+ // إعادة استخدام روابط القائمة الأصلية حتى تبقى الوجهات كما هي.
  if(!links.children.length){
    [...nav.children].forEach(item=>{
      const copy=item.cloneNode(true);
@@ -2336,20 +2342,24 @@
    drawer.classList.add('open');
    drawer.setAttribute('aria-hidden','false');
    backdrop.hidden=false;
-   opener.setAttribute('aria-expanded','true');
+   bottomOpener.setAttribute('aria-expanded','true');
    document.body.classList.add('mobile-drawer-open');
  }
  function closeDrawer(){
    drawer.classList.remove('open');
    drawer.setAttribute('aria-hidden','true');
    backdrop.hidden=true;
-   opener.setAttribute('aria-expanded','false');
+   bottomOpener.setAttribute('aria-expanded','false');
    document.body.classList.remove('mobile-drawer-open');
  }
- opener.addEventListener('click',e=>{e.preventDefault();openDrawer();});
- closer.addEventListener('click',closeDrawer);
+ bottomOpener.addEventListener('click',e=>{
+   e.preventDefault();
+   if(drawer.classList.contains('open')) closeDrawer();
+   else openDrawer();
+ });
+ if(floatingOpener) floatingOpener.addEventListener('click',e=>{e.preventDefault();openDrawer();});
+ if(closer)closer.addEventListener('click',closeDrawer);
  backdrop.addEventListener('click',closeDrawer);
- // Close after any item is selected, including buttons and links handled by the site.
  links.addEventListener('click',e=>{
    const item=e.target.closest('a,button,[role="button"]');
    if(item)closeDrawer();
