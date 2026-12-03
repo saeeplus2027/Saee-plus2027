@@ -313,3 +313,12 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   }
   #mobile-side-menu-backdrop[hidden] { display: none !important; }
 }
+
+
+/* Hard default: the drawer must not render at all until the user taps المزيد. */
+#mobile-side-menu[hidden], #mobile-side-menu-backdrop[hidden] { display: none !important; }
+@media (max-width: 700px) {
+  #mobile-side-menu:not([hidden]) { display: flex !important; }
+  #mobile-side-menu[hidden] { display: none !important; }
+  #mobile-side-menu-button { display: none !important; }
+}
