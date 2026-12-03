@@ -322,3 +322,51 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   #mobile-side-menu[hidden] { display: none !important; }
   #mobile-side-menu-button { display: none !important; }
 }
+
+/* Definitive mobile behavior: show the long drawer ONLY after tapping bottom "المزيد". */
+@media (max-width: 700px) {
+  /* Hide the original header navigation on mobile; its links live in the drawer. */
+  body > header > nav { display: none !important; }
+
+  /* The drawer and backdrop must remain completely absent while hidden. */
+  #mobile-side-menu[hidden],
+  #mobile-side-menu-backdrop[hidden] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  #mobile-side-menu:not([hidden]) {
+    display: flex !important;
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: auto !important;
+    width: min(86vw, 370px) !important;
+    max-height: 100dvh !important;
+    z-index: 1302 !important;
+    flex-direction: column !important;
+    background: #f8faf5 !important;
+    overflow-y: auto !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translate3d(105%, 0, 0) !important;
+    transition: transform .25s ease !important;
+  }
+
+  #mobile-side-menu:not([hidden]).open {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  #mobile-side-menu-backdrop:not([hidden]) {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1301 !important;
+    background: rgba(12, 32, 27, .42) !important;
+    backdrop-filter: blur(2px) !important;
+  }
+
+  #mobile-side-menu-button { display: none !important; }
+}
