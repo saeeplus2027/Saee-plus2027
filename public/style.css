@@ -273,3 +273,15 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   }
   #mobile-side-menu-backdrop[hidden] { display: none !important; }
 }
+
+
+/* Mobile menu is opened ONLY from the bottom navigation bar. */
+@media (max-width: 700px) {
+  #mobile-side-menu-button { display: none !important; }
+  #mobile-side-menu-button[hidden] { display: none !important; }
+  .app-bottom-nav .app-more-tab { cursor: pointer; }
+  .app-bottom-nav .app-more-tab[aria-expanded="true"] { color: var(--green); background: #edf3ed; }
+  #mobile-side-menu { visibility: hidden !important; pointer-events: none !important; transform: translate3d(105%,0,0) !important; }
+  #mobile-side-menu.open { visibility: visible !important; pointer-events: auto !important; transform: translate3d(0,0,0) !important; }
+  #mobile-side-menu-backdrop[hidden] { display: none !important; }
+}
