@@ -129,3 +129,6 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   button,.button,a.button{touch-action:manipulation}
 }
 @media(min-width:701px){.app-bottom-nav{display:none!important}}
+
+/* Library WhatsApp action beside Add Book */
+.library-header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.library-whatsapp-button{border:1px solid var(--line,#dfe5dc)}.library-whatsapp-join{display:flex;justify-content:center;padding:18px}.library-whatsapp-join a{display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#25D366;color:#fff;text-decoration:none;box-shadow:0 5px 16px #25d36633}
