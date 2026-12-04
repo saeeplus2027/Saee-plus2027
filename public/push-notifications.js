@@ -23,32 +23,39 @@
     button.textContent = text;
     button.disabled = disabled;
   }
-  function createButton() {
-    if (button || !document.body) return;
-    button = document.createElement('button');
-    button.type = 'button';
-    button.id = 'saee-push-enable';
-    button.textContent = 'تفعيل إشعارات الهاتف';
-    button.setAttribute('aria-label', 'تفعيل إشعارات الهاتف');
-    button.style.cssText = 'position:static;z-index:99999;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-inline-start:8px;border:0;border-radius:999px;padding:9px 12px;background:#075550;color:#fff;font:600 13px sans-serif;box-shadow:0 3px 12px #0002;cursor:pointer;vertical-align:middle;';
-    button.addEventListener('click', enablePush);
+  function placeButton() {
+    if (!button) return;
     const notificationWrap = document.querySelector('.saee-notification-wrap');
     const bell = notificationWrap && notificationWrap.querySelector('.saee-notification-bell');
     if (notificationWrap && bell) {
       notificationWrap.style.display = 'inline-flex';
       notificationWrap.style.alignItems = 'center';
       notificationWrap.style.gap = '6px';
-      bell.insertAdjacentElement('afterend', button);
-    } else {
-      const headerActions = document.querySelector('header .header-actions');
-      if (headerActions) headerActions.appendChild(button);
-      else document.body.appendChild(button);
+      if (button.previousElementSibling !== bell) bell.insertAdjacentElement('afterend', button);
+      return;
     }
+    const headerActions = document.querySelector('header .header-actions');
+    if (headerActions && button.parentElement !== headerActions) headerActions.appendChild(button);
+  }
+  function createButton() {
+    if (!document.body) return;
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'saee-push-enable';
+      button.textContent = 'تفعيل إشعارات الهاتف';
+      button.setAttribute('aria-label', 'تفعيل إشعارات الهاتف');
+      button.style.cssText = 'position:static;z-index:99999;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;margin-inline-start:8px;border:0;border-radius:999px;padding:9px 12px;background:#075550;color:#fff;font:600 13px sans-serif;box-shadow:0 3px 12px #0002;cursor:pointer;vertical-align:middle;';
+      button.addEventListener('click', enablePush);
+    }
+    placeButton();
   }
   async function enablePush() {
     if (!token()) { setLabel('سجّل الدخول أولاً'); return; }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      setLabel('الإشعارات غير مدعومة بهذا المتصفح'); return;
+      setLabel('افتح الموقع بمتصفح Chrome');
+      alert('هذا المتصفح أو عارض APK لا يدعم إشعارات Web Push. افتح رابط سعي بلس مباشرة في Google Chrome على الهاتف.');
+      return;
     }
     if (isIOS && !isStandalone) {
       setLabel('أضف الموقع للشاشة الرئيسية أولاً');
@@ -74,9 +81,9 @@
     }
   }
   async function init() {
-    if (!token()) return;
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     createButton();
+    if (!token()) { setLabel('سجّل الدخول لتفعيل الإشعارات'); return; }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     try {
       const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
       const subscription = await registration.pushManager.getSubscription();
@@ -86,15 +93,21 @@
       }
     } catch (_) { /* Keep the button available for a manual retry. */ }
   }
-  window.addEventListener('load', () => {
+  function start() {
+    createButton();
+    // The notification bell is created by notifications.js; observe the header so
+    // the push button is moved beside it even if the mobile layout renders later.
+    const observer = new MutationObserver(() => placeButton());
+    observer.observe(document.body, { childList: true, subtree: true });
     init();
-    // The login module may restore its token just after the page load event.
     let attempts = 0;
     const timer = setInterval(() => {
       if (token()) { clearInterval(timer); init(); }
-      if (++attempts >= 20) clearInterval(timer);
+      if (++attempts >= 30) clearInterval(timer);
     }, 1000);
-  });
-  window.addEventListener('storage', event => { if (event.key === TOKEN_KEY && event.newValue) init(); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+  window.addEventListener('storage', event => { if (event.key === TOKEN_KEY) init(); });
   window.addEventListener('sai-account-changed', init);
 })();
