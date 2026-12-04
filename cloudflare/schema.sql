@@ -162,3 +162,14 @@ CREATE TABLE IF NOT EXISTS user_training_points (
   points INTEGER NOT NULL DEFAULT 0,
   FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- Performance indexes (kept in sync with migration 0007).
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_resets_user ON resets(user_id);
+CREATE INDEX IF NOT EXISTS idx_vocational_projects_created ON vocational_projects(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vocational_projects_status_reviewed ON vocational_projects(status, reviewed_at DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vocational_mentors_active_name ON vocational_mentors(active, name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_vocational_mentors_updated ON vocational_mentors(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_discount_usage_accounts_user_expiry ON discount_usage_accounts(user_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_discount_usage_global_expiry ON discount_usage_global(expires_at);
