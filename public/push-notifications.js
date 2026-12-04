@@ -28,10 +28,22 @@
     button = document.createElement('button');
     button.type = 'button';
     button.id = 'saee-push-enable';
-    button.textContent = '🔔 تفعيل إشعارات الهاتف';
-    button.style.cssText = 'position:fixed;z-index:99999;bottom:88px;right:14px;border:0;border-radius:999px;padding:12px 16px;background:#075550;color:#fff;font:600 14px sans-serif;box-shadow:0 4px 18px #0003;cursor:pointer;';
+    button.textContent = 'تفعيل إشعارات الهاتف';
+    button.setAttribute('aria-label', 'تفعيل إشعارات الهاتف');
+    button.style.cssText = 'position:static;z-index:99999;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin-inline-start:8px;border:0;border-radius:999px;padding:9px 12px;background:#075550;color:#fff;font:600 13px sans-serif;box-shadow:0 3px 12px #0002;cursor:pointer;vertical-align:middle;';
     button.addEventListener('click', enablePush);
-    document.body.appendChild(button);
+    const notificationWrap = document.querySelector('.saee-notification-wrap');
+    const bell = notificationWrap && notificationWrap.querySelector('.saee-notification-bell');
+    if (notificationWrap && bell) {
+      notificationWrap.style.display = 'inline-flex';
+      notificationWrap.style.alignItems = 'center';
+      notificationWrap.style.gap = '6px';
+      bell.insertAdjacentElement('afterend', button);
+    } else {
+      const headerActions = document.querySelector('header .header-actions');
+      if (headerActions) headerActions.appendChild(button);
+      else document.body.appendChild(button);
+    }
   }
   async function enablePush() {
     if (!token()) { setLabel('سجّل الدخول أولاً'); return; }
