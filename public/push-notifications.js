@@ -24,18 +24,26 @@
     button.disabled = disabled;
   }
   function placeButton() {
-    if (!button) return;
-    const notificationWrap = document.querySelector('.saee-notification-wrap');
-    const bell = notificationWrap && notificationWrap.querySelector('.saee-notification-bell');
-    if (notificationWrap && bell) {
-      notificationWrap.style.display = 'inline-flex';
-      notificationWrap.style.alignItems = 'center';
-      notificationWrap.style.gap = '6px';
-      if (button.previousElementSibling !== bell) bell.insertAdjacentElement('afterend', button);
-      return;
+    if (!button || !document.body) return;
+    const wrap = document.querySelector('header .saee-notification-wrap');
+    const bell = wrap && wrap.querySelector('.saee-notification-bell');
+    if (wrap && bell) {
+      wrap.style.setProperty('display', 'inline-flex', 'important');
+      wrap.style.setProperty('align-items', 'center', 'important');
+      wrap.style.setProperty('flex-direction', 'row', 'important');
+      wrap.style.setProperty('gap', '7px', 'important');
+      wrap.style.setProperty('visibility', 'visible', 'important');
+      wrap.style.setProperty('opacity', '1', 'important');
+      if (button.parentElement !== wrap || button.previousElementSibling !== bell) {
+        bell.insertAdjacentElement('afterend', button);
+      }
+    } else {
+      const actions = document.querySelector('body > header > .header-actions');
+      if (actions && button.parentElement !== actions) actions.insertBefore(button, actions.firstChild);
     }
-    const headerActions = document.querySelector('header .header-actions');
-    if (headerActions && button.parentElement !== headerActions) headerActions.appendChild(button);
+    button.style.setProperty('display', 'inline-flex', 'important');
+    button.style.setProperty('visibility', 'visible', 'important');
+    button.style.setProperty('opacity', '1', 'important');
   }
   function createButton() {
     if (!document.body) return;
@@ -45,7 +53,7 @@
       button.id = 'saee-push-enable';
       button.textContent = 'تفعيل إشعارات الهاتف';
       button.setAttribute('aria-label', 'تفعيل إشعارات الهاتف');
-      button.style.cssText = 'position:static;z-index:99999;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;margin-inline-start:8px;border:0;border-radius:999px;padding:9px 12px;background:#075550;color:#fff;font:600 13px sans-serif;box-shadow:0 3px 12px #0002;cursor:pointer;vertical-align:middle;';
+      button.style.cssText = 'position:relative!important;z-index:100000!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto;width:auto;max-width:none;margin:0 6px;border:0;border-radius:999px;padding:8px 10px;background:#075550;color:#fff;font:600 12px sans-serif;box-shadow:0 3px 12px #0002;cursor:pointer;vertical-align:middle;';
       button.addEventListener('click', enablePush);
     }
     placeButton();
