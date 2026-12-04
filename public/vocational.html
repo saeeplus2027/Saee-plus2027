@@ -22,8 +22,8 @@
   <meta property="og:type" content="website"><meta property="og:locale" content="ar_JO"><meta property="og:site_name" content="سعي بلس">
   <meta property="og:title" content="مهنتي إبداعي | سعي بلس"><meta property="og:description" content="اعرض مهنتك أو مشروعك بعد مراجعة الإدارة.">
   <meta property="og:url" content="https://saeeplus2027.github.io/Saee-plus2027/vocational.html">
-  <script src="remote-config.js?v=20261125-vocational-my-toggle-v1"></script>
-  <script src="store.js?v=20261125-vocational-my-toggle-v1"></script>
+  <script src="remote-config.js?v=20261204-vocational-auth-fix-v1"></script>
+  <script src="store.js?v=20261204-vocational-auth-fix-v1"></script>
 </head>
 <body>
   <header class="top">
@@ -94,7 +94,22 @@
   (() => {
     'use strict';
     const API=String(window.SAI_API_BASE||'https://saee-plus-api.ligagym.workers.dev').replace(/\/$/,''), list=document.getElementById('vocational-projects-list'), mine=document.getElementById('my-vocational-list'), panel=document.getElementById('vocational-form-panel'), form=document.getElementById('vocational-project-form'), status=document.getElementById('vocational-form-status');
-    const authHeaders=(initial={})=>{try{return window.SiteStore?.authHeaders?window.SiteStore.authHeaders(initial):new Headers(initial)}catch(_){return new Headers(initial)}};
+    // مهنتي إبداعي يحتاج رمز جلسة الطالب، وليس رمز إدارة الموقع.
+    // SiteStore.authHeaders مخصص حالياً لعمليات الإدارة؛ لذلك نقرأ رمز الحساب
+    // المسجل دخوله مباشرة ونرسله كـ Bearer حتى يعمل الإرسال على جميع الأجهزة.
+    const authHeaders=(initial={})=>{
+      const headers=new Headers(initial);
+      try{
+        const userToken=localStorage.getItem('saee-auth-token-v1')||'';
+        if(userToken) headers.set('Authorization','Bearer '+userToken);
+        else if(window.SiteStore?.authHeaders){
+          const fallback=window.SiteStore.authHeaders(initial);
+          const adminToken=fallback.get('Authorization');
+          if(adminToken) headers.set('Authorization',adminToken);
+        }
+      }catch(_){}
+      return headers;
+    };
     async function api(path,options={}){return fetch(API+path,{...options,headers:authHeaders(options.headers||{}),credentials:'include',cache:'no-store'});}
     const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
     const safeUrl=v=>{try{const u=new URL(String(v||'').trim());return u.protocol==='https:'?u.href:''}catch(_){return ''}};
