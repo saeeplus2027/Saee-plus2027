@@ -179,59 +179,21 @@ async function editAdminCommunityProject(id){
     </form>`);
 }
 
-
-function previewCommunityProjectImage(input){
-  const preview=document.getElementById('community-project-image-preview');
-  const value=String(input?.value||'').trim();
-  if(!preview)return;
-  preview.hidden=!value;
-  if(value)preview.src=value;
-}
-async function uploadCommunityProjectImage(input){
-  const file=input?.files?.[0];
-  if(!file)return;
-  const form=input.closest('form');
-  const field=form?.elements?.imageUrl;
-  const preview=document.getElementById('community-project-image-preview');
-  if(!field){toast('تعذر العثور على حقل صورة المشروع.');return;}
-  try{
-    if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type))throw Error('اختر صورة PNG أو JPG أو WebP أو GIF.');
-    if(file.size>15*1024*1024)throw Error('حجم الصورة يتجاوز 15 ميغابايت.');
-    const url=URL.createObjectURL(file);
-    try{
-      const img=new Image();
-      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('تعذر قراءة الصورة.'));img.src=url;});
-      const canvas=document.createElement('canvas');
-      const scale=Math.min(1,1400/img.width,1400/img.height);
-      canvas.width=Math.max(1,Math.round(img.width*scale));
-      canvas.height=Math.max(1,Math.round(img.height*scale));
-      const ctx=canvas.getContext('2d');
-      if(!ctx)throw Error('تعذر معالجة الصورة في المتصفح.');
-      ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      let data=canvas.toDataURL('image/webp',0.78);
-      if(data.length>10*1024*1024)data=canvas.toDataURL('image/jpeg',0.68);
-      if(data.length>12*1024*1024)throw Error('الصورة كبيرة بعد الضغط؛ اختر صورة أصغر.');
-      field.value=data;
-      field.type='text';
-      field.removeAttribute('maxlength');
-      if(preview){preview.src=data;preview.hidden=false;}
-      toast('تم تجهيز الصورة. اضغط حفظ التعديلات لحفظ المشروع.');
-    }finally{URL.revokeObjectURL(url);}
-  }catch(error){toast(error.message||'تعذر رفع الصورة.');}
-  finally{input.value='';}
-}
-
 async function saveAdminCommunityProject(event,id){
   event.preventDefault();
-  const form=event.currentTarget;
+  // Inline submit handlers can lose currentTarget in some embedded/webview flows.
+  const form=event.currentTarget && event.currentTarget.tagName==='FORM'
+    ? event.currentTarget
+    : (event.target && event.target.closest ? event.target.closest('form') : null);
+  if(!form){toast('تعذر تحديد نموذج المشروع. أغلق النافذة وافتح تعديل المشروع مرة أخرى.');return;}
   const button=form.querySelector('[type="submit"]');
-  button.disabled=true;
+  if(button)button.disabled=true;
   const f=new FormData(form);
   const sections=f.getAll('sections').map(String).filter(v=>['opportunities','projects','discounts'].includes(v));
-  if(!sections.length){toast('اختر قسمًا واحدًا على الأقل.');button.disabled=false;return;}
+  if(!sections.length){toast('اختر قسمًا واحدًا على الأقل.');if(button)button.disabled=false;return;}
   const orig=(adminCommunityContentProjects||[]).find(x=>x.id===id)||{};
   const fullDescription=joinCommunityExtras(String(f.get('description')||'').trim(),{...(splitCommunityExtras(orig.description).extra||{}),sections});
-  if(fullDescription.length>2000){toast('الوصف مع البيانات الإضافية أطول من المسموح (2000 حرف).');button.disabled=false;return;}
+  if(fullDescription.length>2000){toast('الوصف مع البيانات الإضافية أطول من المسموح (2000 حرف).');if(button)button.disabled=false;return;}
   const payload={action:'admin_update',id,
     title:String(f.get('title')||'').trim(),field:String(f.get('field')||'').trim(),
     projectType:String(f.get('projectType')||''),description:fullDescription,
@@ -247,7 +209,7 @@ async function saveAdminCommunityProject(event,id){
     toast(data.message||'تم تحديث المشروع.');
     if(adminTab==='items')loadCommunityProjectsIntoItems();
     else adminCommunityProjects();
-  }catch(error){toast(error.message||'تعذر حفظ التعديلات.');button.disabled=false;}
+  }catch(error){toast(error.message||'تعذر حفظ التعديلات.');if(button)button.disabled=false;}
 }
 
 function adminItemsRows(){const selectedService=SiteStore.state.services.find(s=>s[0]===adminFilter||s[2]===adminFilter);const normalizedFilter=adminFilter==='all'?'all':(selectedService?.[0]||adminFilter);const normalizedQuery=String(adminQuery||'').trim().toLocaleLowerCase('ar');let list=SiteStore.state.items.map((x,i)=>({...x,index:i})).filter(x=>(normalizedFilter==='all'||String(x.type||'').trim()===normalizedFilter)&&`${x.title||''} ${x.cat||''} ${x.desc||''}`.toLocaleLowerCase('ar').includes(normalizedQuery));document.getElementById('admin-rows').innerHTML=list.map(x=>`<tr><td><div class="admin-item-title">${x.image?`<img src="${escapeHtml(SiteStore.imageSrc(x.image))}" alt="">`:icon('book')}<strong>${escapeHtml(x.title)}</strong></div>${x.type==='projects'?`<p>${escapeHtml(x.desc||'')}</p>${x.phone?`<p>الهاتف: ${escapeHtml(x.phone)}</p>`:''}${x.instagramUrl?`<p><a href="${escapeHtml(x.instagramUrl)}" target="_blank" rel="noopener">إنستغرام</a></p>`:''}${x.facebookUrl?`<p><a href="${escapeHtml(x.facebookUrl)}" target="_blank" rel="noopener">فيسبوك</a></p>`:''}<p><strong>الحالة:</strong> ${x.status==='approved'?'مقبول':x.status==='rejected'?'مرفوض':x.status==='pending'?'بانتظار الموافقة':'منشور سابقًا'}</p>`:''}</td><td>${escapeHtml(serviceLabel(x.type))}</td><td>${escapeHtml(x.cat)}</td><td><div class="admin-actions"><button onclick="editItem(${x.index})">تعديل</button>${x.type==='projects'&&x.status!=='approved'?`<button onclick="reviewCommunityProject(${x.index},'approved')">قبول ونشر</button>`:''}${x.type==='projects'&&x.status!=='rejected'?`<button type="button" class="danger" title="رفض المشروع" aria-label="رفض المشروع" style="background:#c62828;color:#fff;border-color:#c62828" onclick="reviewCommunityProject(${x.index},'rejected')">✕ رفض</button>`:''}<button class="danger" onclick="deleteItem(${x.index})">حذف</button></div></td></tr>`).join('')||'<tr><td colspan="4">لا يوجد محتوى مطابق. يمكنك إضافة عنصر جديد.</td></tr>';}
