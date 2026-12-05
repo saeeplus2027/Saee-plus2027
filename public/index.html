@@ -2017,6 +2017,63 @@
 })();
 </script>
 
+<!-- إصلاح تفاعل نافذة الحساب وتسجيل الدخول -->
+<script id="saee-account-ui-fallback">
+(() => {
+  'use strict';
+  const dialog = document.getElementById('sai-auth');
+  if (!dialog || dialog.dataset.uiFallbackReady === '1') return;
+  dialog.dataset.uiFallbackReady = '1';
+  const $ = id => document.getElementById(id);
+  const panel = (name, title, description) => {
+    dialog.querySelectorAll('[data-auth-panel]').forEach(item => {
+      item.hidden = item.dataset.authPanel !== name;
+    });
+    if ($('sai-auth-title')) $('sai-auth-title').textContent = title;
+    if ($('sai-auth-description')) $('sai-auth-description').textContent = description;
+    if ($('sai-auth-message')) { $('sai-auth-message').hidden = true; $('sai-auth-message').textContent = ''; }
+  };
+  const emailHint = () => {
+    try { return localStorage.getItem('saee-account-email-hint-v1') || localStorage.getItem('sai-local-session-v1') || ''; }
+    catch (_) { return ''; }
+  };
+  // Open the correct panel immediately; do not wait for the API to respond.
+  $('sai-open-auth')?.addEventListener('click', () => {
+    if (!dialog.open) dialog.showModal();
+    let token = '';
+    try { token = localStorage.getItem('saee-auth-token-v1') || ''; } catch (_) {}
+    if (token) {
+      panel('account', 'إعدادات الحساب', 'اختر الإجراء الذي تريد تنفيذه على حسابك.');
+    } else {
+      panel('login', 'تسجيل الدخول', 'سجّل دخولك بحسابك من أي جهاز.');
+      if ($('sai-login-email') && !$('sai-login-email').value) $('sai-login-email').value = emailHint();
+      setTimeout(() => $('sai-login-email')?.focus(), 0);
+    }
+  }, true);
+  $('sai-account-rename-open')?.addEventListener('click', () => {
+    if ($('sai-account-rename-form')) $('sai-account-rename-form').hidden = false;
+    if ($('sai-account-delete-confirm')) $('sai-account-delete-confirm').hidden = true;
+    $('sai-account-new-name')?.focus();
+  }, true);
+  $('sai-account-password-open')?.addEventListener('click', () => {
+    panel('change', 'تغيير كلمة المرور', 'أدخل البريد الإلكتروني وكلمة المرور القديمة ثم كلمة المرور الجديدة.');
+    if ($('sai-change-email')) $('sai-change-email').value = emailHint();
+    $('sai-current-password')?.focus();
+  }, true);
+  $('sai-account-delete-open')?.addEventListener('click', () => {
+    if ($('sai-account-delete-confirm')) $('sai-account-delete-confirm').hidden = false;
+    if ($('sai-account-rename-form')) $('sai-account-rename-form').hidden = true;
+  }, true);
+  $('sai-account-delete-no')?.addEventListener('click', () => {
+    if ($('sai-account-delete-confirm')) $('sai-account-delete-confirm').hidden = true;
+  }, true);
+  dialog.querySelectorAll('[data-auth-go="login"]').forEach(button => button.addEventListener('click', () => {
+    panel('login', 'تسجيل الدخول', 'سجّل دخولك بحسابك من أي جهاز.');
+    if ($('sai-login-email') && !$('sai-login-email').value) $('sai-login-email').value = emailHint();
+  }, true));
+})();
+</script>
+
 <!-- حماية إضافة المنتجات والكتب والمشاريع والفرص -->
 <script id="saee-project-account-gate">
 (() => {
