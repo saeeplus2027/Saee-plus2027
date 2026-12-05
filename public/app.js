@@ -122,7 +122,7 @@ function serviceCards(){return services.filter(s=>!SiteStore.state.hidden.includ
 function card(x){
   const community=!!x.isCommunityProject;
   const imageHtml=x.image
-    ?`<img src="${escapeHtml(SiteStore.imageSrc(x.image))}" alt="${escapeHtml(x.title)}" loading="lazy">`
+    ?`<img src="${escapeHtml(SiteStore.imageSrc(x.image))}" alt="${escapeHtml(x.title)}" loading="lazy" referrerpolicy="no-referrer">`
     :'';
   const heartHtml=`<button class="heart ${favorites.includes(x.id)?'saved':''}" onclick="saveFavorite('${x.id}',this)" aria-label="حفظ ${escapeHtml(x.title)} في المفضلة" aria-pressed="${favorites.includes(x.id)}">${icon('heart')}</button>`;
   const cardHeader=(badge)=>imageHtml
