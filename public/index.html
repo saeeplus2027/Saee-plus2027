@@ -1316,7 +1316,9 @@
 
   <section data-auth-panel="change" hidden>
     <form id="sai-change-password-form">
-      <label for="sai-current-password">كلمة المرور الحالية</label>
+      <label for="sai-change-email">البريد الإلكتروني</label>
+      <input id="sai-change-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="sai-current-password">كلمة المرور القديمة</label>
       <input id="sai-current-password" name="current_password" type="password" autocomplete="current-password" required>
       <label for="sai-change-password">كلمة المرور الجديدة (8–168 حرفًا: حرف كبير وصغير ورقم ورمز)</label>
       <input id="sai-change-password" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="168" required>
@@ -1363,7 +1365,7 @@
     register: {title:'إنشاء حساب', description:'أنشئ حسابًا يمكنك استخدامه من أي جهاز.'},
     forgot: {title:'تغيير كلمة المرور', description:'أدخل البريد الإلكتروني ورمز الاستعادة وكلمة المرور الجديدة.'},
     'recovery-code': {title:'رمز استعادة الحساب', description:'احفظ الرمز في مكان آمن لاستخدامه عند الحاجة.'},
-    change: {title:'تغيير كلمة المرور', description:'أدخل كلمة المرور القديمة ثم كلمة المرور الجديدة.'},
+    change: {title:'تغيير كلمة المرور', description:'أدخل البريد الإلكتروني وكلمة المرور القديمة ثم كلمة المرور الجديدة.'},
     account: {title:'إعدادات الحساب', description:'اختر الإجراء الذي تريد تنفيذه على حسابك.'}
   };
   function normalizeEmail(v){return String(v||'').trim().toLowerCase();}
@@ -1471,9 +1473,9 @@
   $('sai-recovery-code-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;run(f,async()=>{const d=await api('/api/recovery-code',{method:'POST',body:JSON.stringify({})});$('sai-recovery-code-display').textContent=d.recoveryCode;showMessage(d.message||'تم إصدار رمز جديد. احفظه في مكان آمن.');});});
   $('sai-copy-recovery-code').addEventListener('click',async()=>{const code=$('sai-recovery-code-display').textContent;if(!code)return;try{await navigator.clipboard.writeText(code);showMessage('تم نسخ رمز الاستعادة. احفظه في مكان آمن.');}catch(_){showMessage('تعذّر النسخ التلقائي. اضغط مطولًا على الرمز لنسخه.');}});
 
-  $('sai-change-password-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const currentPassword=$('sai-current-password').value,newPassword=$('sai-change-password').value,email=getAccountEmail();if(!passwordIsStrong(newPassword)){showMessage('كلمة المرور يجب أن تكون بين 8 و168 حرفًا وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا.');return;}if(currentPassword===newPassword){showMessage('اختر كلمة مرور جديدة مختلفة عن القديمة.');return;}if(!getToken()&&!email){showPage('login',false,true);showMessage('أدخل بريد حسابك في خانة البريد الإلكتروني، ثم ارجع إلى تغيير كلمة المرور. لا تحتاج لتسجيل الدخول.');return;}run(f,async()=>{await api('/api/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword,email})});try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(SESSION_KEY);}catch(_){}await updateHeader();showPage('login',false,true);if(!authDialog.open)authDialog.showModal();$('sai-login-email').value=email;showMessage('تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول بكلمة المرور الجديدة.');});});
+  $('sai-change-password-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const email=normalizeEmail($('sai-change-email').value),currentPassword=$('sai-current-password').value,newPassword=$('sai-change-password').value;if(!passwordIsStrong(newPassword)){showMessage('كلمة المرور يجب أن تكون بين 8 و168 حرفًا وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا.');return;}if(currentPassword===newPassword){showMessage('اختر كلمة مرور جديدة مختلفة عن القديمة.');return;}run(f,async()=>{await api('/api/change-password',{method:'POST',body:JSON.stringify({email,currentPassword,newPassword})});try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(SESSION_KEY);localStorage.setItem(ACCOUNT_HINT_KEY,email);}catch(_){}await updateHeader();showPage('login',false,true);if(!authDialog.open)authDialog.showModal();$('sai-login-email').value=email;showMessage('تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام البريد الإلكتروني وكلمة المرور الجديدة.');});});
   $('sai-account-rename-open').addEventListener('click',()=>{$('sai-account-rename-form').hidden=false;$('sai-account-delete-confirm').hidden=true;$('sai-account-new-name').focus();});
-  $('sai-account-password-open').addEventListener('click',()=>showPage('change'));
+  $('sai-account-password-open').addEventListener('click',()=>{ $('sai-change-email').value=getAccountEmail(); showPage('change'); });
   $('sai-account-projects').addEventListener('click',()=>{authDialog.close();if(typeof window.showMyProjects==='function')window.showMyProjects();});
   $('sai-account-delete-open').addEventListener('click',()=>{$('sai-account-delete-confirm').hidden=false;$('sai-account-rename-form').hidden=true;});
   $('sai-account-delete-no').addEventListener('click',()=>{$('sai-account-delete-confirm').hidden=true;});
