@@ -69,7 +69,9 @@ function mapCommunityProject(project,type){
   const projectType=String(project.project_type||'').trim();
   const parsedX=splitCommunityExtras(project.description);const descText=parsedX.text,cx=parsedX.extra||{};
   const field=String(project.field||'مشاريع شبابية').trim()||'مشاريع شبابية';
-  return {id:`community_${project.id}_${type}`,communityId:project.id,isCommunityProject:true,isOwner,type,title:String(project.title||'مشروع شبابي'),cat:field,field,projectType,desc:descText,badge:project.entity_name||'مشروع شبابي',meta:communityProjectTypeLabel(projectType)||'مشاركة شبابية',extra:descText,image:project.image_url||'',phone:project.phone||'',contact:project.contact||'',instagramUrl:project.instagram_url||'',facebookUrl:project.facebook_url||'',entityName:project.entity_name||'',ownerName:project.owner_name||'',placement:project.placement||'projects',createdAt:Number(project.created_at||project.createdAt||0),status:'approved',emoji:'✦',customBadge:String(cx.badge||''),shopLocation:String(cx.shopLocation||''),shopImages:Array.isArray(cx.shopImages)?cx.shopImages.slice(0,3):[],socialLink:String(cx.socialLink||''),price:String(cx.price||''),subCat:String(cx.subCat||'')};
+  const rawImage=project.image_url??project.imageUrl??project.image??'';
+  const projectImage=SiteStore.imageSrc(rawImage)||'';
+  return {id:`community_${project.id}_${type}`,communityId:project.id,isCommunityProject:true,isOwner,type,title:String(project.title||'مشروع شبابي'),cat:field,field,projectType,desc:descText,badge:project.entity_name||'مشروع شبابي',meta:communityProjectTypeLabel(projectType)||'مشاركة شبابية',extra:descText,image:projectImage,phone:project.phone||'',contact:project.contact||'',instagramUrl:project.instagram_url||'',facebookUrl:project.facebook_url||'',entityName:project.entity_name||'',ownerName:project.owner_name||'',placement:project.placement||'projects',createdAt:Number(project.created_at||project.createdAt||0),status:'approved',emoji:'✦',customBadge:String(cx.badge||''),shopLocation:String(cx.shopLocation||''),shopImages:Array.isArray(cx.shopImages)?cx.shopImages.slice(0,3):[],socialLink:String(cx.socialLink||''),price:String(cx.price||''),subCat:String(cx.subCat||'')};
 }
 function rebuildVisibleItems(){items=[...communityDisplayItems,...base,...additions];}
 async function fetchPublicCommunityProjects(){
@@ -122,7 +124,7 @@ function serviceCards(){return services.filter(s=>!SiteStore.state.hidden.includ
 function card(x){
   const community=!!x.isCommunityProject;
   const imageHtml=x.image
-    ?`<img src="${escapeHtml(SiteStore.imageSrc(x.image))}" alt="${escapeHtml(x.title)}" loading="lazy" referrerpolicy="no-referrer">`
+    ?`<img src="${escapeHtml(SiteStore.imageSrc(x.image))}" alt="${escapeHtml(x.title)}" loading="lazy">`
     :'';
   const heartHtml=`<button class="heart ${favorites.includes(x.id)?'saved':''}" onclick="saveFavorite('${x.id}',this)" aria-label="حفظ ${escapeHtml(x.title)} في المفضلة" aria-pressed="${favorites.includes(x.id)}">${icon('heart')}</button>`;
   const cardHeader=(badge)=>imageHtml
