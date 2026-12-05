@@ -32,7 +32,15 @@ window.SiteStore = (() => {
     JSON.parse(JSON.stringify(value));
 
   const imageSrc = (value) => {
-    value = String(value || "");
+    // Preserve direct HTTPS image URLs exactly (including CDN query strings).
+    // Trim accidental whitespace copied with the URL, but never rewrite the host/path.
+    value = String(value || "").trim();
+    if (/^https:\/\//i.test(value)) {
+      try {
+        const parsed = new URL(value);
+        if (parsed.protocol === "https:" && parsed.hostname && !/[<>"']/.test(value)) return value;
+      } catch (_) { return ""; }
+    }
 
     if (
       /^data:image\/(png|jpeg|webp|gif);base64,[a-zA-Z0-9+/=]+$/.test(value) ||
