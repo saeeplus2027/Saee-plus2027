@@ -1483,10 +1483,10 @@
   window.addEventListener('storage',e=>{if(e.key===TOKEN_KEY||e.key===SESSION_KEY)updateHeader();});
   updateHeader();
   // A valid email link confirms the password reset automatically; no code is entered by the user.
-  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-  const resetToken = hashParams.get('reset_token') || new URLSearchParams(window.location.search).get('reset_token');
+  const resetToken = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('reset_token');
   if (resetToken) {
-    history.replaceState({}, document.title, window.location.pathname + '#account');
+    // Remove the one-time token from the address bar before making the API call.
+    history.replaceState({}, document.title, window.location.pathname + window.location.search);
     if (!authDialog.open) authDialog.showModal();
     showPage('login', false, true);
     run($('sai-login-form'), async () => {
