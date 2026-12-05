@@ -257,7 +257,14 @@ window.SiteStore = (() => {
     return body;
   }
 
-  async function refresh(silent = false) {
+  let refreshInFlight = null;
+
+  function refresh(silent = false) {
+    // Reuse an active request so focus, visibility and polling events cannot
+    // create overlapping requests or race to replace the shared content.
+    if (refreshInFlight) return refreshInFlight;
+
+    refreshInFlight = (async () => {
     const previousRevision = Number(state.revision || 0);
     if (!silent) {
       // Keep the current/default content visible while the network request runs.
@@ -311,6 +318,11 @@ window.SiteStore = (() => {
       notify();
       return state;
     }
+    })();
+
+    return refreshInFlight.finally(() => {
+      refreshInFlight = null;
+    });
   }
 
   // Compress embedded images only when the complete content payload approaches
@@ -497,7 +509,7 @@ window.SiteStore = (() => {
     if (!document.hidden && location.hash !== '#admin' && !busy) {
       refresh(true).catch(() => {});
     }
-  }, 2000);
+  }, 15000);
 
   return {
     get state() { return state; },
