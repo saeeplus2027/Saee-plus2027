@@ -1262,11 +1262,15 @@
 
   <section data-auth-panel="forgot" hidden>
     <form id="sai-forgot-form">
-      <p class="auth-note" style="margin:0 0 10px;text-align:right">أدخل بريدك الإلكتروني وكلمة المرور الجديدة. سنرسل رابط تأكيد إلى بريدك، ولن يتغير الرقم السري إلا بعد فتح الرابط.</p>
+      <p class="auth-note" style="margin:0 0 10px;text-align:right">أدخل بريدك الإلكتروني وكلمة المرور القديمة، ثم اختر كلمة مرور جديدة. سيتم التحقق من كلمة المرور القديمة وتحديثها مباشرة دون إرسال رابط إلى البريد.</p>
       <label for="sai-forgot-email">البريد الإلكتروني</label>
       <input id="sai-forgot-email" name="email" type="email" dir="ltr" placeholder="example@email.com" autocomplete="email" maxlength="254" required>
+      <label for="sai-forgot-current-password">كلمة المرور القديمة</label>
+      <input id="sai-forgot-current-password" name="current_password" type="password" autocomplete="current-password" minlength="1" maxlength="168" required>
       <label for="sai-forgot-new-password">كلمة المرور الجديدة (8–168 حرفًا: حرف كبير وصغير ورقم ورمز)</label>
       <input id="sai-forgot-new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="168" required>
+      <label for="sai-forgot-confirm-password">تأكيد كلمة المرور الجديدة</label>
+      <input id="sai-forgot-confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="168" required>
       <button type="submit" class="auth-submit">تغيير كلمة المرور</button>
     </form>
     <div class="auth-links">
@@ -1363,7 +1367,7 @@
   const pages = {
     login: {title:'تسجيل الدخول', description:'سجّل دخولك بحسابك من أي جهاز.'},
     register: {title:'إنشاء حساب', description:'أنشئ حسابًا يمكنك استخدامه من أي جهاز.'},
-    forgot: {title:'تغيير كلمة المرور', description:'أدخل بريدك الإلكتروني وكلمة المرور الجديدة، ثم أكّد الطلب من رسالة البريد.'},
+    forgot: {title:'تغيير كلمة المرور', description:'أدخل البريد الإلكتروني وكلمة المرور القديمة ثم كلمة المرور الجديدة.'},
     'recovery-code': {title:'رمز استعادة الحساب', description:'احفظ الرمز في مكان آمن لاستخدامه عند الحاجة.'},
     change: {title:'تغيير كلمة المرور', description:'أدخل كلمة المرور الحالية ثم اختر كلمة مرور جديدة.'},
     account: {title:'إعدادات الحساب', description:'اختر الإجراء الذي تريد تنفيذه على حسابك.'}
@@ -1466,7 +1470,7 @@
       try{await login(email,password);}catch(loginError){if(loginError.status===401)throw new Error('هذا البريد الإلكتروني مسجل مسبقًا، لكن كلمة المرور لا تطابق الحساب الحالي. استخدم كلمة المرور الأصلية أو استعادة كلمة المرور.');throw new Error('تم إنشاء الحساب، لكن تعذّر تفعيل الدخول تلقائيًا. تأكد من نشر Worker المحدّث ثم حاول مرة أخرى.');}
     }f.reset();authDialog.close();});});
   $('sai-login-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const email=normalizeEmail($('sai-login-email').value),password=$('sai-login-password').value;run(f,async()=>{await login(email,password);authDialog.close();});});
-  $('sai-forgot-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const email=normalizeEmail($('sai-forgot-email').value),newPassword=$('sai-forgot-new-password').value;if(!passwordIsStrong(newPassword)){showMessage('كلمة المرور يجب أن تكون بين 8 و168 حرفًا وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا.');return;}run(f,async()=>{const d=await api('/api/reset-request',{method:'POST',body:JSON.stringify({email,newPassword})});f.reset();showPage('login',false,true);$('sai-login-email').value=email;showMessage(d.message||'افتح رسالة التأكيد التي أرسلناها إلى بريدك الإلكتروني.');});});
+  $('sai-forgot-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const email=normalizeEmail($('sai-forgot-email').value),currentPassword=$('sai-forgot-current-password').value,newPassword=$('sai-forgot-new-password').value,confirmPassword=$('sai-forgot-confirm-password').value;if(!passwordIsStrong(newPassword)){showMessage('كلمة المرور يجب أن تكون بين 8 و168 حرفًا وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا.');return;}if(newPassword!==confirmPassword){showMessage('تأكيد كلمة المرور الجديدة غير مطابق.');return;}if(currentPassword===newPassword){showMessage('اختر كلمة مرور جديدة مختلفة عن القديمة.');return;}run(f,async()=>{const d=await api('/api/change-password',{method:'POST',body:JSON.stringify({email,currentPassword,newPassword})});try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(SESSION_KEY);}catch(_){}f.reset();await updateHeader();showPage('login',false,true);$('sai-login-email').value=email;showMessage(d.message||'تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.');});});
   $('sai-recovery-code-issue-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;run(f,async()=>{const d=await api('/api/recovery-code',{method:'POST',body:JSON.stringify({})});showPage('recovery-code',false,true);$('sai-recovery-code-display').textContent=d.recoveryCode;$('sai-recovery-code-form').hidden=false;$('sai-recovery-return-account').hidden=false;showMessage(d.message||'احفظ رمز الاستعادة في مكان آمن.');});});
   $('sai-recovery-code-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;run(f,async()=>{const d=await api('/api/recovery-code',{method:'POST',body:JSON.stringify({})});$('sai-recovery-code-display').textContent=d.recoveryCode;showMessage(d.message||'تم إصدار رمز جديد. احفظه في مكان آمن.');});});
   $('sai-copy-recovery-code').addEventListener('click',async()=>{const code=$('sai-recovery-code-display').textContent;if(!code)return;try{await navigator.clipboard.writeText(code);showMessage('تم نسخ رمز الاستعادة. احفظه في مكان آمن.');}catch(_){showMessage('تعذّر النسخ التلقائي. اضغط مطولًا على الرمز لنسخه.');}});
