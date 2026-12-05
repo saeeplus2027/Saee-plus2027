@@ -1360,6 +1360,8 @@
   const accountLabel = accountButton.querySelector('.account-label');
   const logoutButton = $('sai-logout');
   let busy = false;
+  // Only /api/me or a successful login/signup response may populate this.
+  window.SAI_CURRENT_USER = null;
   const pages = {
     login: {title:'تسجيل الدخول', description:'سجّل دخولك بحسابك من أي جهاز.'},
     register: {title:'إنشاء حساب', description:'أنشئ حسابًا يمكنك استخدامه من أي جهاز.'},
@@ -1458,28 +1460,31 @@
   }
   async function login(email,password){const d=await api('/api/login',{method:'POST',body:JSON.stringify({email,password})});try{localStorage.setItem(ACCOUNT_HINT_KEY,normalizeEmail(email));}catch(_){}return activateSession(d.token,email,d.user||null);}
   $('sai-login-email').addEventListener('input',()=>{try{const email=normalizeEmail($('sai-login-email').value);if(email)localStorage.setItem(ACCOUNT_HINT_KEY,email);}catch(_){}});
-  accountButton.addEventListener('click',async()=>{
-    if(busy)return;
-    if(!authDialog.open)authDialog.showModal();
-    const hasToken=!!getToken();
-    showPage(hasToken?'account':'login',false,true);
-    if(!hasToken){
-      $('sai-login-email').value=getAccountEmail();
+  accountButton.addEventListener('click', async () => {
+    if (busy) return;
+    if (!authDialog.open) authDialog.showModal();
+
+    // Never treat the mere presence of a cached token as proof that the
+    // visitor is signed in. A token may be expired/revoked after a password
+    // change or server-side session cleanup. Show the credential form first.
+    const knownUser = window.SAI_CURRENT_USER;
+    if (!knownUser || !knownUser.id || !knownUser.email) {
+      showPage('login', false, true);
+      $('sai-login-email').value = getAccountEmail();
+      $('sai-login-password').value = '';
       $('sai-login-email').focus();
       return;
     }
-    // Show account controls immediately. A temporary network/CORS/server
-    // failure must not force a valid session back to the login form.
-    const user=await updateHeader();
-    if(!user){
-      if(!getToken()){
-        showPage('login',false,true);
-        $('sai-login-email').value=getAccountEmail();
-        $('sai-login-email').focus();
-      } else {
-        showPage('account',false,true);
-        showMessage('تعذّر الاتصال بالخادم للتحقق من الحساب مؤقتًا. بقي تسجيل دخولك محفوظًا؛ حاول مرة أخرى بعد قليل.');
-      }
+
+    showPage('account', false, true);
+    // Revalidate the already-confirmed account in the background. If the
+    // server rejects the session, switch to the visible email/password form.
+    const user = await updateHeader();
+    if (!user) {
+      showPage('login', false, true);
+      $('sai-login-email').value = getAccountEmail();
+      $('sai-login-password').value = '';
+      $('sai-login-email').focus();
     }
   });
   authDialog.querySelectorAll('[data-auth-go]').forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.authGo;showPage(target);if(target==='change')$('sai-current-password').focus();}));
@@ -1497,17 +1502,8 @@
   $('sai-copy-recovery-code').addEventListener('click',async()=>{const code=$('sai-recovery-code-display').textContent;if(!code)return;try{await navigator.clipboard.writeText(code);showMessage('تم نسخ رمز الاستعادة. احفظه في مكان آمن.');}catch(_){showMessage('تعذّر النسخ التلقائي. اضغط مطولًا على الرمز لنسخه.');}});
 
   $('sai-change-password-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const email=normalizeEmail($('sai-change-email').value),currentPassword=$('sai-current-password').value,newPassword=$('sai-change-password').value;if(!passwordIsStrong(newPassword)){showMessage('كلمة المرور يجب أن تكون بين 8 و168 حرفًا وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا.');return;}if(currentPassword===newPassword){showMessage('اختر كلمة مرور جديدة مختلفة عن القديمة.');return;}run(f,async()=>{await api('/api/change-password',{method:'POST',body:JSON.stringify({email,currentPassword,newPassword})});try{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(SESSION_KEY);localStorage.setItem(ACCOUNT_HINT_KEY,email);}catch(_){}await updateHeader();showPage('login',false,true);if(!authDialog.open)authDialog.showModal();$('sai-login-email').value=email;showMessage('تم تغيير كلمة المرور بنجاح. سجّل الدخول باستخدام البريد الإلكتروني وكلمة المرور الجديدة.');});});
-  $('sai-account-rename-open').addEventListener('click',()=>{
-    $('sai-account-rename-form').hidden=false;
-    $('sai-account-delete-confirm').hidden=true;
-    $('sai-account-new-name').focus();
-  });
-  $('sai-account-password-open').addEventListener('click',()=>{
-    const email=normalizeEmail(window.SAI_CURRENT_USER?.email)||getAccountEmail();
-    showPage('change');
-    $('sai-change-email').value=email;
-    if(email)$('sai-current-password').focus();
-  });
+  $('sai-account-rename-open').addEventListener('click',()=>{$('sai-account-rename-form').hidden=false;$('sai-account-delete-confirm').hidden=true;$('sai-account-new-name').focus();});
+  $('sai-account-password-open').addEventListener('click',()=>{const email=getAccountEmail()||normalizeEmail(window.SAI_CURRENT_USER?.email);showPage('change');$('sai-change-email').value=email; if(email)$('sai-current-password').focus();});
   $('sai-account-projects').addEventListener('click',()=>{authDialog.close();if(typeof window.showMyProjects==='function')window.showMyProjects();});
   $('sai-account-delete-open').addEventListener('click',()=>{$('sai-account-delete-confirm').hidden=false;$('sai-account-rename-form').hidden=true;});
   $('sai-account-delete-no').addEventListener('click',()=>{$('sai-account-delete-confirm').hidden=true;});
