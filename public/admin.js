@@ -179,6 +179,48 @@ async function editAdminCommunityProject(id){
     </form>`);
 }
 
+
+function previewCommunityProjectImage(input){
+  const preview=document.getElementById('community-project-image-preview');
+  const value=String(input?.value||'').trim();
+  if(!preview)return;
+  preview.hidden=!value;
+  if(value)preview.src=value;
+}
+async function uploadCommunityProjectImage(input){
+  const file=input?.files?.[0];
+  if(!file)return;
+  const form=input.closest('form');
+  const field=form?.elements?.imageUrl;
+  const preview=document.getElementById('community-project-image-preview');
+  if(!field){toast('تعذر العثور على حقل صورة المشروع.');return;}
+  try{
+    if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type))throw Error('اختر صورة PNG أو JPG أو WebP أو GIF.');
+    if(file.size>15*1024*1024)throw Error('حجم الصورة يتجاوز 15 ميغابايت.');
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('تعذر قراءة الصورة.'));img.src=url;});
+      const canvas=document.createElement('canvas');
+      const scale=Math.min(1,1400/img.width,1400/img.height);
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('تعذر معالجة الصورة في المتصفح.');
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      let data=canvas.toDataURL('image/webp',0.78);
+      if(data.length>10*1024*1024)data=canvas.toDataURL('image/jpeg',0.68);
+      if(data.length>12*1024*1024)throw Error('الصورة كبيرة بعد الضغط؛ اختر صورة أصغر.');
+      field.value=data;
+      field.type='text';
+      field.removeAttribute('maxlength');
+      if(preview){preview.src=data;preview.hidden=false;}
+      toast('تم اختيار الصورة وتجهيزها فقط؛ لم تُحفظ على الموقع بعد. اضغط حفظ التعديلات لنشرها.');
+    }finally{URL.revokeObjectURL(url);}
+  }catch(error){toast(error.message||'تعذر رفع الصورة.');}
+  finally{input.value='';}
+}
+
 async function saveAdminCommunityProject(event,id){
   event.preventDefault();
   const form=event.currentTarget;
