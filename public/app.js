@@ -120,7 +120,7 @@ window.refreshCommunityProjects=refreshCommunityProjects;
 window.addEventListener('sai-account-changed',()=>{refreshCommunityProjects();});
 window.addEventListener('focus',()=>{refreshCommunityProjects();});
 setInterval(()=>{if(document.visibilityState==='visible')refreshCommunityProjects();},30000);
-function serviceCards(){return services.filter(s=>!SiteStore.state.hidden.includes(s[0])).map(s=>`<a class="service-card" href="#${s[0]}"><div class="service-icon">${icon(s[1])}</div><h3>${escapeHtml(s[2])}</h3><p>${escapeHtml(s[3])}</p><span class="card-arrow">↖</span></a>`).join('')}
+function serviceCards(){const available=services.some(s=>s[0]==='english')?services:[...services,['english','grad','اللغة الإنجليزية','اختبر مستواك في اللغة الإنجليزية واستعد للدورات القادمة.']];return available.filter(s=>!SiteStore.state.hidden.includes(s[0])).map(s=>`<a class="service-card" href="#${s[0]}"><div class="service-icon">${icon(s[1])}</div><h3>${escapeHtml(s[2])}</h3><p>${escapeHtml(s[3])}</p><span class="card-arrow">↖</span></a>`).join('')}
 function card(x){
   const community=!!x.isCommunityProject;
   const imageHtml=x.image
