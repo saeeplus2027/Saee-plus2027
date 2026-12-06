@@ -397,3 +397,32 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
 @media(max-width:520px){.team-members-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.team-member-card{padding:12px}.team-member-card>img{width:68px;height:68px;max-width:68px;max-height:68px}}
 
 .about-team-entry{margin-top:28px}.team-members-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:22px;margin:24px 0 60px}.team-member-card{overflow:hidden;background:#fff;border:1px solid #e5ece6;border-radius:22px;box-shadow:0 12px 34px rgba(26,67,57,.07)}.team-member-card>img,.team-member-placeholder{display:block;width:100%;height:260px;object-fit:cover;background:#edf4ef}.team-member-placeholder{display:grid;place-items:center;font-size:76px;color:var(--green)}.team-member-info{padding:20px}.team-member-info h2{margin:0 0 8px;color:var(--green);font-size:22px}.team-member-role{display:inline-block;padding:5px 12px;border-radius:20px;background:#eaf3ed;color:var(--green);font-size:13px;font-weight:700}.team-member-info p{margin:14px 0 0;color:#596b63;line-height:1.9;white-space:normal}.team-empty{text-align:center}.team-admin-member{margin:18px 0}
+
+
+/* Final team-card portrait sizing */
+.team-member-card{padding:22px;text-align:center}
+.team-member-card>img{
+  display:block;
+  width:112px!important;
+  height:112px!important;
+  max-width:112px!important;
+  max-height:112px!important;
+  margin:0 auto 14px!important;
+  object-fit:cover;
+  object-position:center;
+  border-radius:16px;
+  background:#edf4ef;
+}
+.team-member-info{padding:0 8px 8px!important}
+.team-member-info h2{font-size:21px;line-height:1.5}
+.team-member-role{font-size:13px;padding:5px 12px}
+.team-member-info p{font-size:15px;line-height:1.85;margin-top:12px}
+@media(max-width:520px){
+  .team-member-card{padding:15px}
+  .team-member-card>img{
+    width:96px!important;height:96px!important;
+    max-width:96px!important;max-height:96px!important;
+  }
+  .team-member-info h2{font-size:18px}
+  .team-member-info p{font-size:14px}
+}
