@@ -426,3 +426,12 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   .team-member-info h2{font-size:18px}
   .team-member-info p{font-size:14px}
 }
+
+
+/* Team portraits: same clear display size as project-card images */
+.team-member-card{padding:0!important;text-align:center;overflow:hidden}
+.team-member-card>img{display:block;width:100%!important;height:190px!important;max-width:none!important;max-height:none!important;margin:0!important;object-fit:cover;object-position:center;border-radius:0;background:#edf4ef}
+.team-member-info{padding:16px!important}
+.team-member-info h2{font-size:21px;line-height:1.5}
+.team-member-info p{font-size:15px;line-height:1.85}
+@media(max-width:520px){.team-member-card>img{height:170px!important}.team-member-info{padding:13px!important}}
