@@ -453,3 +453,8 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
   }
   .team-members-grid .team-member-info{padding:0 13px 8px!important}
 }
+
+/* English level survey */
+.english-level-option{display:flex;align-items:center;gap:12px;padding:16px 18px;border:1px solid #dce8e1;border-radius:14px;background:#fff;cursor:pointer;font-weight:700;color:var(--green);transition:border-color .2s,background .2s}
+.english-level-option:has(input:checked){border-color:var(--green);background:#edf6f0;box-shadow:0 0 0 2px rgba(16,94,78,.08)}
+.english-level-option input{width:20px;height:20px;accent-color:var(--green);cursor:pointer;flex:0 0 auto}
