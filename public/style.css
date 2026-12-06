@@ -428,10 +428,28 @@ iframe[src*="watermark" i],iframe[title*="watermark" i]{display:none!important;v
 }
 
 
-/* Team portraits: same clear display size as project-card images */
-.team-member-card{padding:0!important;text-align:center;overflow:hidden}
-.team-member-card>img{display:block;width:100%!important;height:190px!important;max-width:none!important;max-height:none!important;margin:0!important;object-fit:cover;object-position:center;border-radius:0;background:#edf4ef}
-.team-member-info{padding:16px!important}
-.team-member-info h2{font-size:21px;line-height:1.5}
-.team-member-info p{font-size:15px;line-height:1.85}
-@media(max-width:520px){.team-member-card>img{height:170px!important}.team-member-info{padding:13px!important}}
+/* Team portraits: slightly larger, clear square photos */
+.team-members-grid .team-member-card > img{
+  display:block;
+  width:140px!important;
+  height:140px!important;
+  max-width:140px!important;
+  max-height:140px!important;
+  margin:20px auto 14px!important;
+  object-fit:cover;
+  object-position:center;
+  border-radius:16px;
+  background:#edf4ef;
+}
+.team-members-grid .team-member-card{padding:0 0 18px!important;text-align:center}
+.team-members-grid .team-member-info{padding:0 18px 8px!important}
+.team-members-grid .team-member-info h2{font-size:21px;line-height:1.5}
+.team-members-grid .team-member-info p{font-size:15px;line-height:1.85}
+@media(max-width:520px){
+  .team-members-grid .team-member-card > img{
+    width:120px!important;height:120px!important;
+    max-width:120px!important;max-height:120px!important;
+    margin-top:16px!important;
+  }
+  .team-members-grid .team-member-info{padding:0 13px 8px!important}
+}
