@@ -7,8 +7,6 @@ const originalRender=render;
 const serviceLabel=id=>SiteStore.state.services.find(s=>s[0]===id)?.[2]||id;
 function syncContent(){services=SiteStore.state.services;base=SiteStore.state.items;places=SiteStore.state.places;descriptions=SiteStore.state.descriptions;titles=Object.fromEntries(services.map(s=>[s[0],s[2]]));items=[...base,...additions.filter(x=>!base.some(b=>b.id===x.id)),...(communityDisplayItems||[])];document.documentElement.style.setProperty('--green',SiteStore.state.theme.green);document.documentElement.style.setProperty('--cream',SiteStore.state.theme.cream);document.title=SiteStore.state.siteName+' | من جامعتك، إلى مجتمعك';}
 render=function(){syncContent();route=location.hash.slice(1)||'home';if(SiteStore.remote&&!SiteStore.loaded){main.innerHTML='<div class="container intro"><h2>جاري تحميل الموقع…</h2><p>نحمّل أحدث محتوى محفوظ.</p></div>';return;}const isAdmin=route==='admin';document.body.classList.toggle('admin',isAdmin);if(isAdmin){stopVisual(false);renderAdmin();return;}originalRender();applyContent();visualBar();};
-// Re-render after installing the admin-aware router; app.js renders before this file loads.
-render();
 window.addEventListener('sai-content-changed',()=>{syncContent();if(route!=='admin')render()});
 async function storeChange(update){try{let next=SiteStore.clone(SiteStore.state);update(next);await SiteStore.save(next);toast(SiteStore.remote?'تم الحفظ والنشر على الموقع ✓':'تم حفظ التعديلات ✓');return true;}catch(e){toast(e.message);return false;}}
 function goAdmin(tab='dashboard'){adminTab=tab;adminFilter='all';adminQuery='';if(location.hash==='#admin')renderAdmin();else location.hash='admin';}
@@ -288,14 +286,17 @@ function deleteOpportunity(i){const opportunity=SiteStore.state.opportunities[i]
 async function confirmDeleteOpportunity(i){if(await storeChange(d=>d.opportunities.splice(i,1))){document.getElementById('dialog').close();adminOpportunities();}}
 async function adminEnglishLevels(){
   const box=document.getElementById('admin-content');
+  if(!box)return;
   box.innerHTML='<div class="admin-panel">جارٍ تحميل نتائج اختبار اللغة الإنجليزية…</div>';
   try{
     const response=await vocationalFetch('/api/english-level',{method:'GET'});
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'تعذر تحميل النتائج');
-    const c=data.counts||{};
-    box.innerHTML=`<div class="admin-panel"><span class="kicker">اختبار اللغة الإنجليزية</span><h2>ملخص إجابات الطلبة</h2><div class="admin-stats"><div class="admin-stat"><strong>${Number(data.total||0)}</strong><span>إجمالي الإجابات</span></div><div class="admin-stat"><strong>${Number(c.beginner||0)}</strong><span>مبتدئ</span></div><div class="admin-stat"><strong>${Number(c.intermediate||0)}</strong><span>متوسط</span></div><div class="admin-stat"><strong>${Number(c.expert||0)}</strong><span>خبير</span></div></div><p class="admin-help">يُحتسب أول إرسال لكل حساب فقط.</p><button class="admin-compact" onclick="adminEnglishLevels()">تحديث النتائج ↻</button></div>`;
-  }catch(err){box.innerHTML=`<div class="admin-panel"><h2>تعذر تحميل النتائج</h2><p>${escapeHtml(err.message)}</p><button class="button" onclick="adminEnglishLevels()">إعادة المحاولة</button><p class="admin-help">تأكد من نشر Worker المحدث وتشغيل ترحيل قاعدة البيانات 0009.</p></div>`;}
+    const counts=data.counts||{};
+    box.innerHTML=`<div class="admin-panel"><span class="kicker">اختبار اللغة الإنجليزية</span><h2>ملخص إجابات الطلبة</h2><div class="admin-stats"><div class="admin-stat"><strong>${Number(data.total||0)}</strong><span>إجمالي الإجابات</span></div><div class="admin-stat"><strong>${Number(counts.beginner||0)}</strong><span>مبتدئ</span></div><div class="admin-stat"><strong>${Number(counts.intermediate||0)}</strong><span>متوسط</span></div><div class="admin-stat"><strong>${Number(counts.expert||0)}</strong><span>خبير</span></div></div><p class="admin-help">يُحتسب أول إرسال لكل حساب فقط.</p><button class="admin-compact" onclick="adminEnglishLevels()">تحديث النتائج ↻</button></div>`;
+  }catch(error){
+    box.innerHTML=`<div class="admin-panel"><h2>تعذر تحميل النتائج</h2><p>${escapeHtml(error.message||'تعذر تحميل النتائج')}</p><button class="button" onclick="adminEnglishLevels()">إعادة المحاولة</button><p class="admin-help">تأكد من نشر تحديث Worker وتشغيل ترحيل قاعدة البيانات الخاص بالميزة.</p></div>`;
+  }
 }
 
 async function adminRatings(){const host=document.getElementById('admin-content');host.innerHTML='<div class="admin-panel">جاري تحميل تقييمات الزوار...</div>';try{const base=String(window.SAI_API_BASE||'https://saee-plus-api.ligagym.workers.dev').replace(/\/$/,'');const r=await fetch(base+'/api/ratings',{headers:SiteStore.authHeaders?SiteStore.authHeaders():{}});const data=await r.json();if(!r.ok)throw Error(data.error||'تعذر تحميل التقييمات');host.innerHTML=`<div class="admin-panel"><h2>تقييمات الموقع (${data.ratings.length})</h2><p>متوسط التقييم: ${data.average||'—'} / 5</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>التقييم</th><th>الملاحظات</th><th>التاريخ</th></tr></thead><tbody>${data.ratings.map(x=>`<tr><td style="color:#b8860b">${'★'.repeat(x.stars)}${'☆'.repeat(5-x.stars)} (${x.stars}/5)</td><td>${escapeHtml(x.comment||'—')}</td><td>${new Date(x.created_at).toLocaleString('ar-JO')}</td></tr>`).join('')||'<tr><td colspan="3">لا توجد تقييمات حتى الآن.</td></tr>'}</tbody></table></div></div>`;}catch(e){host.innerHTML=`<div class="admin-panel"><h2>تعذر تحميل التقييمات</h2><p>${escapeHtml(e.message)}</p><p class="admin-help">تأكد من نشر تحديث Worker وإضافة جدول ratings إلى قاعدة D1.</p></div>`;}}
