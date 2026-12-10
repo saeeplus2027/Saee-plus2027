@@ -2,7 +2,7 @@
   const API=String(window.SAI_API_BASE||'https://saee-plus-api.ligagym.workers.dev').replace(/\/$/,'');
   // Student and administrator sessions are separate. Never let a saved admin
   // token overwrite the currently logged-in student's token on the public page.
-  const auth=(admin=false)=>{const h=new Headers();try{const key=admin?'saee-plus-admin-token-v1':'saee-auth-token-v1';const token=localStorage.getItem(key);if(token)h.set('Authorization','Bearer '+token);}catch(_){}return h;};
+  const auth=(admin=false)=>{const h=new Headers();try{const key=admin?'saee-plus-admin-token-v1':'saee-auth-token-v1';const token=admin?sessionStorage.getItem(key):localStorage.getItem(key);if(token)h.set('Authorization','Bearer '+token);}catch(_){}return h;};
   // Training API uses explicit bearer tokens only; omit cookies so a stale
   // shared browser cookie cannot silently switch the account whose balance is read.
   async function request(path,opts={},admin=false){const headers=auth(admin);if(opts.body)headers.set('Content-Type','application/json');const r=await fetch(API+path,{...opts,headers,credentials:'omit',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'تعذر تنفيذ الطلب.');return d;}
