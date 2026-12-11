@@ -1,59 +1,62 @@
-'use strict';
+"use strict";
 
-// Saee Plus release: all HTML navigations use the network and stale Cache API
-// entries from earlier versions are cleared when this worker activates.
-const SAEE_SW_VERSION = '20261211-cache-refresh-v3';
+// Saee Plus Service Worker — safe network pass-through release.
+// Deliberately has NO fetch handler and does NOT cache site pages or assets.
+// Normal requests continue directly to GitHub Pages / Supabase API as usual.
+const SAEE_SW_RELEASE = '2026-12-11-safe-v5';
 
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const cacheNames = await caches.keys();
-    await Promise.all(cacheNames.map(name => caches.delete(name)));
-    await self.clients.claim();
-  })());
-});
-
-// Never serve a stale cached HTML document. Leave API and asset requests alone.
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || request.mode !== 'navigate') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  event.respondWith(fetch(request, { cache: 'no-store' }));
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('push', event => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (_) {
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (_) {
     data = { title: 'سعي بلس', body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'إشعار جديد من سعي بلس';
-  const icon = '/favicon.png?v=' + SAEE_SW_VERSION;
+
+  const icon = '/assets/saee-icon-20261211.png';
   const options = {
     body: data.body || 'يوجد تحديث جديد على سعي بلس.',
     icon,
     badge: icon,
     tag: data.tag || 'saee-notification',
     renotify: false,
-    data: { url: data.url || '/#home' }
+    data: { url: data.url || '/#home', release: SAEE_SW_RELEASE }
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+
+  event.waitUntil(self.registration.showNotification(data.title || 'إشعار جديد من سعي بلس', options));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || '/#home', self.location.origin).href;
+
+  let destination;
+  try {
+    destination = new URL(event.notification.data?.url || '/#home', self.location.origin);
+    if (destination.origin !== self.location.origin) {
+      destination = new URL('/#home', self.location.origin);
+    }
+  } catch (_) {
+    destination = new URL('/#home', self.location.origin);
+  }
+
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of windows) {
-      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-        await client.navigate(target);
+      let sameOrigin = false;
+      try { sameOrigin = new URL(client.url).origin === self.location.origin; } catch (_) {}
+      if (sameOrigin && 'focus' in client) {
+        if (typeof client.navigate === 'function') await client.navigate(destination.href);
         return client.focus();
       }
     }
-    if (self.clients.openWindow) return self.clients.openWindow(target);
+    if (self.clients.openWindow) return self.clients.openWindow(destination.href);
   })());
 });
