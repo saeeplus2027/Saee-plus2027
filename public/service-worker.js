@@ -1,7 +1,8 @@
 'use strict';
 
-// Versioned with the site release so browsers install the current worker.
-const SAEE_SW_VERSION = '20261211-cache-refresh-v2';
+// Saee Plus release: all HTML navigations use the network and stale Cache API
+// entries from earlier versions are cleared when this worker activates.
+const SAEE_SW_VERSION = '20261211-cache-refresh-v3';
 
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
@@ -9,17 +10,13 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    // The site does not use an offline asset cache. Remove stale Saee caches
-    // left by earlier experiments, then take control of open pages.
     const cacheNames = await caches.keys();
-    await Promise.all(cacheNames.filter(name => name.startsWith('saee-plus-')).map(name => caches.delete(name)));
+    await Promise.all(cacheNames.map(name => caches.delete(name)));
     await self.clients.claim();
   })());
 });
 
-
-// Keep navigations current. API requests and other cross-origin requests are
-// deliberately left untouched; they continue to use their existing behavior.
+// Never serve a stale cached HTML document. Leave API and asset requests alone.
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.mode !== 'navigate') return;
@@ -34,10 +31,11 @@ self.addEventListener('push', event => {
     data = { title: 'سعي بلس', body: event.data ? event.data.text() : '' };
   }
   const title = data.title || 'إشعار جديد من سعي بلس';
+  const icon = '/favicon.png?v=' + SAEE_SW_VERSION;
   const options = {
     body: data.body || 'يوجد تحديث جديد على سعي بلس.',
-    icon: '/assets/saee-icon-20261211.png?v=' + SAEE_SW_VERSION,
-    badge: '/assets/saee-icon-20261211.png?v=' + SAEE_SW_VERSION,
+    icon,
+    badge: icon,
     tag: data.tag || 'saee-notification',
     renotify: false,
     data: { url: data.url || '/#home' }
