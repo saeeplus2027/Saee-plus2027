@@ -74,7 +74,7 @@
       setLabel('جارٍ التفعيل…', true);
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') throw new Error('لم تسمح بإرسال الإشعارات. يمكنك تفعيلها من إعدادات المتصفح.');
-      const registration = await navigator.serviceWorker.register('/service-worker.js?v=20261211-cache-refresh-v3', { scope: '/', updateViaCache: 'none' });
+      const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
       const keyData = await api('/api/push/public-key');
       const applicationServerKey = Uint8Array.from(atob(keyData.publicKey.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - keyData.publicKey.length % 4) % 4)), c => c.charCodeAt(0));
       let subscription = await registration.pushManager.getSubscription();
@@ -93,7 +93,7 @@
     if (!token()) { setLabel('سجّل الدخول لتفعيل الإشعارات'); return; }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
     try {
-      const registration = await navigator.serviceWorker.register('/service-worker.js?v=20261211-cache-refresh-v3', { scope: '/', updateViaCache: 'none' });
+      const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) {
         await api('/api/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: subscription.toJSON() }) });
