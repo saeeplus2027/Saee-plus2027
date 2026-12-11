@@ -1,53 +1,72 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#075550">
-  <meta name="robots" content="index, follow, max-image-preview:large">
-  <link rel="icon" type="image/png" href="/assets/favicon.png">
-  <link rel="apple-touch-icon" href="/assets/favicon.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#075550">
 
+    <!-- Favicon - أيقونة الموقع -->
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
+  <!-- هوية الموقع وتحسين ظهوره في محركات البحث -->
   <title>سعي بلس | المنصة الجامعية للطلبة في الأردن</title>
-  <meta name="description" content="سعي بلس (Saee Plus) منصة أردنية تجمع الخدمات والخصومات والفرص والمشاريع الطلابية في مكان واحد. اكتشف خدمات جامعتك ومجتمعك عبر سعي بلس.">
+  <meta name="description" content="سعي بلس (Saee Plus) منصة أردنية تجمع الخدمات والخصومات والفرص والمشاريع الطلابية في مكان واحد. من مجتمعك إلى جامعتك.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://sai-plus.us.ci/">
+  <meta name="keywords" content="سعي بلس, ساي بلس, Saee Plus, خدمات جامعية, خصومات طلابية, فرص طلابية, الأردن">
 
+  <link rel="icon" type="image/png" href="https://sai-plus.us.ci/assets/favicon.png">
+  <link rel="apple-touch-icon" href="https://sai-plus.us.ci/assets/favicon.png">
+
+  <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ar_JO">
   <meta property="og:site_name" content="سعي بلس">
   <meta property="og:title" content="سعي بلس | المنصة الجامعية للطلبة في الأردن">
-  <meta property="og:description" content="سعي بلس منصة أردنية للخدمات والخصومات والفرص والمشاريع الطلابية.">
+  <meta property="og:description" content="اكتشف الخدمات والخصومات والفرص والمشاريع الطلابية في الأردن عبر سعي بلس.">
   <meta property="og:url" content="https://sai-plus.us.ci/">
-  <meta property="og:image" content="https://sai-plus.us.ci/assets/favicon.png">
+  <meta property="og:image" content="https://sai-plus.us.ci/assets/brand.jpg">
+  <meta property="og:image:alt" content="شعار سعي بلس">
 
-  <meta name="twitter:card" content="summary">
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="سعي بلس | المنصة الجامعية للطلبة في الأردن">
-  <meta name="twitter:description" content="الخدمات والخصومات والفرص والمشاريع الطلابية في الأردن عبر سعي بلس.">
-  <meta name="twitter:image" content="https://sai-plus.us.ci/assets/favicon.png">
+  <meta name="twitter:description" content="اكتشف الخدمات والخصومات والفرص والمشاريع الطلابية في الأردن عبر سعي بلس.">
+  <meta name="twitter:image" content="https://sai-plus.us.ci/assets/brand.jpg">
 
+  <!-- بيانات منظمة لتعريف Google باسم الموقع والجهة المالكة -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "WebSite",
-        "@id": "https://sai-plus.us.ci/#website",
-        "url": "https://sai-plus.us.ci/",
-        "name": "سعي بلس",
-        "alternateName": "Saee Plus",
-        "inLanguage": "ar-JO"
-      },
       {
         "@type": "Organization",
         "@id": "https://sai-plus.us.ci/#organization",
         "name": "سعي بلس",
         "alternateName": "Saee Plus",
         "url": "https://sai-plus.us.ci/",
-        "logo": "https://sai-plus.us.ci/assets/favicon.png"
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://sai-plus.us.ci/assets/brand.jpg"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://sai-plus.us.ci/#website",
+        "url": "https://sai-plus.us.ci/",
+        "name": "سعي بلس",
+        "alternateName": "Saee Plus",
+        "inLanguage": "ar",
+        "publisher": { "@id": "https://sai-plus.us.ci/#organization" }
       }
     ]
   }
   </script>
+
 <style id="saee-rating-opportunities-ui">
 #rating-stars button{border:0;background:transparent;color:#b8860b;font-size:42px;line-height:1;cursor:pointer;padding:4px}#rating-stars button:focus-visible{outline:2px solid var(--green);border-radius:8px}
 #site-rating-form{gap:18px}#site-rating-form label{display:grid;gap:8px}
@@ -98,6 +117,7 @@
       body:not(.admin) > header > .header-actions #menu { display: none !important; }
     }
   </style>
+
 
   <link rel="stylesheet" href="style.css?v=20261203-more-opens-drawer-v3">
   <link rel="stylesheet" href="smart.css?v=20261025-3">
